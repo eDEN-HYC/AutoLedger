@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- ==================== 1. 银行动账短信采集（侧载自用核心权限） ==================== -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.READ_SMS" />
+
+    <!-- ==================== 2. 通知、保活与悬浮确认窗 ==================== -->
+    <!-- Android 13+ 发送前台常驻通知与快速确认通知 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 16+ 实时更新胶囊 / 小米超级岛状态栏推广通知 -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- 前台常驻保活服务（Android 14+ 需声明具体类型） -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- 请求加入电池优化白名单，防止系统杀后台导致漏记 -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- 开机自启以恢复保活服务与定时对账任务 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 可选：交易捕获后的轻量悬浮确认气泡 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- ==================== 3. 仅用于本地 IMAP 拉取与 WebDAV 加密备份 ==================== -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- 声明硬件特性非必需，兼容无蜂窝模块的平板/备用机 -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+
+    <!-- 可见性声明：用于识别目标支付与银行 App 名称/图标及健康度检测 -->
+    <queries>
+        <package android:name="com.tencent.mm" />
+        <package android:name="com.eg.android.AlipayGphone" />
+        <package android:name="com.google.android.apps.walletnfcrel" />
+        <package android:name="com.unionpay" />
+    </queries>
+
+    <application
+        android:name=".AutoLedgerApplication"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="AutoLedger"
+        android:theme="@style/Theme.AutoLedger"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
+        tools:targetApi="35">
+
+        <!-- 主界面入口（同时支持接收外部图片分享，用于阶段 4 离线截图 OCR） -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- ==================== 通道 1：通知监听服务（纯通知栏读取，不申请无障碍权限） ==================== -->
+        <service
+            android:name="com.autoledger.feature.capture.notification.AutoLedgerNotificationListener"
+            android:exported="true"
+            android:label="AutoLedger 通知记账监听"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- ==================== 通道 2：银行动账短信实时广播接收器（可选补录） ==================== -->
+        <receiver
+            android:name="com.autoledger.feature.capture.sms.BankSmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter android:priority="999">
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ==================== 保活前台服务（阶段 3/5 实现） ==================== -->
+        <service
+            android:name="com.autoledger.feature.capture.keepalive.KeepAliveForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Local personal bookkeeping capture monitor" />
+        </service>
+
+        <!-- 开机广播接收器 -->
+        <receiver
+            android:name="com.autoledger.feature.capture.keepalive.BootCompletedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 通知栏一键快速选择分类广播接收器 -->
+        <receiver
+            android:name="com.autoledger.feature.ui.overlay.QuickCategoryActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.autoledger.action.QUICK_SELECT_CATEGORY" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 灵动岛下拉后点击「选分类」弹出的透明快捷选类浮层 -->
+        <activity
+            android:name="com.autoledger.feature.ui.overlay.QuickCategoryPickerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- 禁用默认 WorkManagerInitializer，交由 AutoLedgerApplication 的 HiltWorkerFactory 初始化 -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
+    </application>
+</manifest>

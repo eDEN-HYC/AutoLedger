@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AutoLedger</string>
+    <string name="accessibility_service_description">仅以只读方式识别微信、支付宝支付成功页与账单详情页的金额、商户与付款方式，不执行任何点击或模拟操作，数据完全保存在本地。</string>
+</resources>

@@ -1,0 +1,30 @@
+# Gradle & Build outputs
+.gradle/
+build/
+*/build/
+*/*/build/
+captures/
+.cxx/
+
+# Local environment & IDE
+local.properties
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Release signing secrets (NEVER commit)
+keystore.properties
+*.jks
+*.keystore
+*.p12
+
+# Packaged release artifacts & local backups
+releases/
+*.apk
+*.aab
+*.albk
+
+# Logs & scratch files
+*.log
+*.tmp
