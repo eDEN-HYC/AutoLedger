@@ -28,20 +28,19 @@ jobs:
         run: chmod +x gradlew
 
       - name: Decode Release Keystore (if configured in Secrets)
-        if: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > release-keystore.jks
-          cat <<EOF > keystore.properties
-          storeFile=release-keystore.jks
-          storePassword=$SIGNING_KEYSTORE_PASSWORD
-          keyAlias=$SIGNING_KEY_ALIAS
-          keyPassword=$SIGNING_KEY_PASSWORD
-          EOF
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > release-keystore.jks
+            printf 'storeFile=release-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$SIGNING_KEYSTORE_PASSWORD" "$SIGNING_KEY_ALIAS" "$SIGNING_KEY_PASSWORD" > keystore.properties
+          else
+            echo "No signing keystore secret configured; using debug/unsigned fallback."
+          fi
 
       - name: Run unit tests
         run: ./gradlew :core:rules:test :feature:capture:testDebugUnitTest :feature:reconcile:testDebugUnitTest :feature:ui:testDebugUnitTest
