@@ -26,10 +26,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.MarkEmailRead
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -353,11 +357,71 @@ private fun coachSpecFor(section: AppSection): SectionCoachSpec = when (section)
     )
 }
 
+private data class LedgerGuideStep(
+    val icon: ImageVector,
+    val badge: String,
+    val title: String,
+    val summary: String,
+    val steps: List<String>,
+    val caution: String? = null,
+)
+
+private val ledgerGuideSteps = listOf(
+    LedgerGuideStep(
+        icon = Icons.Rounded.Search,
+        badge = "顶部按钮 1 · 快捷检索",
+        title = "全账本跨月搜索",
+        summary = "快速定位任意一笔历史消费、退款或转账记录。",
+        steps = listOf(
+            "点击账单页右上角「放大镜」图标展开搜索栏。",
+            "输入金额、商户名或原交易关键词，自动跨月检索全账本。",
+            "点击任意命中记录即可修改用途/分类或查看原始通知溯源。",
+        ),
+    ),
+    LedgerGuideStep(
+        icon = Icons.Rounded.UploadFile,
+        badge = "顶部按钮 2 · 历史补录",
+        title = "导入微信 / 支付宝账单",
+        summary = "适合首次上手时一次性补全历史流水，自动去重不重记。",
+        steps = listOf(
+            "在微信或支付宝中导出官方账单文件（支持微信 .xlsx/.csv、支付宝 .csv）。",
+            "点击账单页右上角「文件上传」图标，在系统文件选择器中选中该账单。",
+            "应用在本地自动解析、区分内部转账并与已有通知账单智能合并。",
+        ),
+    ),
+    LedgerGuideStep(
+        icon = Icons.Rounded.Sms,
+        badge = "顶部按钮 3 · 可选补录",
+        title = "银行短信一键回扫",
+        summary = "补录未走微信/支付宝的银行卡直接刷卡或转账动账短信。",
+        steps = listOf(
+            "如需使用，请先在「设置」页开启可选的「银行动账短信」权限。",
+            "点击账单页右上角「短信」图标，即可本地回扫近 30 天银行动账短信。",
+            "日常仅用微信、支付宝付款的用户可忽略此按钮，完全不影响自动记账。",
+        ),
+    ),
+    LedgerGuideStep(
+        icon = Icons.Rounded.MarkEmailRead,
+        badge = "顶部按钮 4 · 进阶非必须",
+        title = "IMAP 邮箱对账同步",
+        summary = "定时或手动拉取银行电子账单邮件，辅助核销与补录。",
+        caution = "此功能完全非必须，日常记账无需配置。因涉及邮箱授权码与邮件读取，有一定配置门槛与凭据管理风险，请自行判断是否开启。",
+        steps = listOf(
+            "如确认需要，请先在「设置 → IMAP 邮箱对账」填写应用专用授权码与发件人白名单。",
+            "配置完成后，点击账单页右上角「邮件」图标即可立即拉取近 30 天对账邮件。",
+        ),
+    ),
+)
+
 @Composable
 fun SectionCoachDialog(
     section: AppSection,
     onDismiss: () -> Unit,
 ) {
+    if (section == AppSection.LEDGER) {
+        LedgerWalkthroughDialog(onDismiss = onDismiss)
+        return
+    }
     val spec = remember(section) { coachSpecFor(section) }
     val colors = MaterialTheme.colorScheme
 
@@ -456,6 +520,223 @@ fun SectionCoachDialog(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text("知道了")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LedgerWalkthroughDialog(
+    onDismiss: () -> Unit,
+) {
+    var step by remember { mutableIntStateOf(0) }
+    val colors = MaterialTheme.colorScheme
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = colors.surfaceContainerHigh,
+            contentColor = colors.onSurface,
+            border = hyperGlassRimBorder(strengthMultiplier = 0.9f),
+            tonalElevation = 6.dp,
+            shadowElevation = 12.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 18.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "账单工具栏上手指引",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    TextButton(
+                        onClick = onDismiss,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text("跳过", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+
+                Spacer(Modifier.height(6.dp))
+
+                AnimatedContent(
+                    targetState = step,
+                    transitionSpec = {
+                        val forward = targetState > initialState
+                        val enter = slideInHorizontally { w -> if (forward) w / 4 else -w / 4 } + fadeIn()
+                        val exit = slideOutHorizontally { w -> if (forward) -w / 4 else w / 4 } + fadeOut()
+                        enter togetherWith exit
+                    },
+                    label = "ledgerGuideStep",
+                ) { idx ->
+                    val item = ledgerGuideSteps[idx]
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(colors.primaryContainer.copy(alpha = 0.9f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = null,
+                                    tint = colors.onPrimaryContainer,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${idx + 1}/${ledgerGuideSteps.size} · ${item.badge}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.primary,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                                Text(
+                                    text = item.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.onSurface,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = item.summary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+
+                        if (!item.caution.isNullOrBlank()) {
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(PreAuthAmber.copy(alpha = 0.14f))
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.WarningAmber,
+                                    contentDescription = null,
+                                    tint = PreAuthAmber,
+                                    modifier = Modifier
+                                        .padding(top = 1.dp)
+                                        .size(16.dp),
+                                )
+                                Text(
+                                    text = item.caution,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item.steps.forEachIndexed { sIdx, stepText ->
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.Top,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.primaryContainer),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = "${sIdx + 1}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.onPrimaryContainer,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    }
+                                    Text(
+                                        text = stepText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.onSurface,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(18.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ledgerGuideSteps.indices.forEach { idx ->
+                        val active = idx == step
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .height(6.dp)
+                                .width(if (active) 20.dp else 6.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (active) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.28f),
+                                ),
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (step > 0) {
+                        OutlinedButton(
+                            onClick = { step -= 1 },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("上一步")
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            if (step < ledgerGuideSteps.lastIndex) {
+                                step += 1
+                            } else {
+                                onDismiss()
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(if (step < ledgerGuideSteps.lastIndex) "下一步" else "开始使用")
+                    }
                 }
             }
         }
