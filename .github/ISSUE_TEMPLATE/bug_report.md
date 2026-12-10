@@ -14,7 +14,7 @@ labels: bug
 
 ## 设备与版本信息
 - AutoLedger 版本：v1.0.0
-- 手机型号与系统版本（如 Xiaomi 14 / HyperOS 3 / Android 16）：
+- 手机型号与系统版本（如 Android 15 / 16）：
 - 权限体检状态（如 2/2 就绪）：
 
 ## 补充截图 / 脱敏日志

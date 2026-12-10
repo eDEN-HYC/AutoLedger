@@ -197,7 +197,7 @@ fun PersonalizationScreen(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "界面配色、背景光感与 HyperOS 毛玻璃",
+                        text = "界面配色、背景光感与亚克力毛玻璃",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                     )
@@ -226,7 +226,7 @@ fun PersonalizationScreen(
                             fontWeight = FontWeight.SemiBold,
                         )
                         TranStarTag(
-                            text = if (config.glassEnabled) "HyperOS 毛玻璃" else "标准纯色",
+                            text = if (config.glassEnabled) "亚克力毛玻璃" else "标准纯色",
                             color = colors.primary,
                         )
                     }
@@ -698,7 +698,7 @@ fun PersonalizationScreen(
         // 6. HyperOS 毛玻璃质感参数精调
         item {
             TranStarSectionHeader(
-                title = "HyperOS 毛玻璃效果",
+                title = "亚克力毛玻璃效果",
                 trailing = if (config.glassEnabled) "已开启" else "已关闭",
             )
             Spacer(Modifier.height(8.dp))
@@ -711,7 +711,7 @@ fun PersonalizationScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "启用 HyperOS 亚克力毛玻璃",
+                                text = "启用亚克力毛玻璃",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.onSurface,
@@ -767,7 +767,7 @@ fun PersonalizationScreen(
                                         color = colors.onSurface,
                                     )
                                     Text(
-                                        text = "仿 HyperOS 悬浮式导航栏，带圆角玻璃光边",
+                                        text = "圆角悬浮式导航栏，带玻璃高光描边",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.onSurfaceVariant,
                                     )

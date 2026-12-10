@@ -132,7 +132,7 @@ class HealthAndBackupViewModel @Inject constructor(
 
     fun testHyperIsland() {
         quickConfirmNotifier.postTestHyperIsland()
-        _uiState.update { it.copy(feedbackMessage = "已发送小米超级岛 / 实时更新测试通知（12 秒后自动收起）") }
+        _uiState.update { it.copy(feedbackMessage = "已发送状态栏实时提醒测试通知（12 秒后自动收起）") }
     }
 
     fun toggleKeepAlive(enabled: Boolean) {
@@ -389,7 +389,7 @@ fun HealthAndBackupScreen(
                         title = "悬浮确认窗",
                         badge = "可选",
                         badgeAccent = MaterialTheme.colorScheme.onSurfaceVariant,
-                        reason = "仅用于应用外弹出轻量确认气泡；不开也可直接在通知栏/灵动岛选分类。",
+                        reason = "仅用于应用外弹出轻量确认气泡；不开也可直接在通知栏快捷选分类。",
                         granted = health.overlayGranted,
                         onHelp = { activeGuide = GUIDE_OVERLAY_PERMISSION },
                     ) {
@@ -409,9 +409,9 @@ fun HealthAndBackupScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             TranStarSectionHeader(
-                                title = "小米超级岛 / 灵动岛",
+                                title = "状态栏实时提醒",
                                 trailing = when {
-                                    island.hasMiuiFocusPermission -> "焦点已授权"
+                                    island.hasMiuiFocusPermission -> "焦点通知已授权"
                                     island.hasPromotedNotificationPermission -> "实时胶囊已就绪"
                                     else -> "已适配双协议"
                                 },
@@ -423,7 +423,7 @@ fun HealthAndBackupScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
-                                contentDescription = "灵动岛配置指引",
+                                contentDescription = "状态栏实时提醒配置指引",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(19.dp),
                             )
@@ -445,7 +445,7 @@ fun HealthAndBackupScreen(
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         ) {
-                            Text("测试灵动岛", maxLines = 1)
+                            Text("测试实时提醒", maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = {
@@ -869,19 +869,19 @@ private val GUIDE_SMS_PERMISSION = GuideDialogContent(
 private val GUIDE_OVERLAY_PERMISSION = GuideDialogContent(
     title = "悬浮确认窗权限",
     badge = "可选增强 · 非必须",
-    whyNeeded = "不开启也能直接在通知栏或小米超级岛下拉选分类；开启后可在应用外补充弹出轻量确认气泡。",
+    whyNeeded = "不开启也能直接在通知栏下拉快捷选分类；开启后可在应用外补充弹出轻量确认气泡。",
     steps = listOf(
         "点击「去开启」，在「显示在其他应用的上层」列表中打开 AutoLedger 开关即可。",
     ),
 )
 
 private val GUIDE_HYPER_ISLAND = GuideDialogContent(
-    title = "小米超级岛 / 灵动岛提醒",
-    badge = "小米机型推荐 · 2 步完成",
-    whyNeeded = "开启后，每次自动记账都会在状态栏灵动岛实时提醒，下拉卡片即可一键切换分类，点击卡片直达首页修改用途。",
+    title = "状态栏实时提醒",
+    badge = "体验推荐 · 2 步完成",
+    whyNeeded = "开启后，每次自动记账都会在状态栏以实时胶囊或焦点通知提醒，下拉卡片即可一键切换分类，点击卡片直达首页修改用途。",
     steps = listOf(
-        "点击「通知权限设置」进入应用详情 → 通知管理，确保允许通知与「焦点通知 / 实时更新」已开启。",
-        "返回点击「测试灵动岛」，状态栏弹出示例卡片即表示适配成功（非小米机型会自动使用标准通知快捷按钮）。",
+        "点击「通知权限设置」进入应用详情 → 通知管理，确保允许通知与「实时更新 / 焦点通知」已开启。",
+        "返回点击「测试实时提醒」，状态栏弹出示例卡片即表示适配成功（不支持实时胶囊的系统会自动使用标准通知快捷按钮）。",
     ),
 )
 

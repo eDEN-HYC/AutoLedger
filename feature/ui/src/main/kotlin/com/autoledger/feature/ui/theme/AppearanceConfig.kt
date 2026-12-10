@@ -21,7 +21,7 @@ enum class ThemeMode(val label: String) {
 enum class ThemePalette(val label: String, val previewHex: Long) {
     DYNAMIC("系统壁纸", 0xFF1E6551),
     MINT_TEAL("薄荷青绿", 0xFF1E6551),
-    HYPER_BLUE("澎湃天蓝", 0xFF0D84FF),
+    HYPER_BLUE("晴空天蓝", 0xFF0D84FF),
     NEBULA_VIOLET("星河紫韵", 0xFF7C5CFF),
     SUNSET_CORAL("落日珊瑚", 0xFFE55947),
     AMBER_GOLD("琥珀流金", 0xFFD97706),
@@ -31,7 +31,7 @@ enum class ThemePalette(val label: String, val previewHex: Long) {
 }
 
 enum class BackgroundStyle(val label: String, val subtitle: String) {
-    HYPER_DAWN("澎湃晨曦", "柔光弥散渐变"),
+    HYPER_DAWN("晨曦微光", "柔光弥散渐变"),
     AURORA_MESH("极光弥散", "随主题色联动"),
     NEBULA_FLOW("星云流体", "层次光带流动"),
     GLACIER_MIST("冰川薄雾", "清透微光雾感"),
@@ -40,7 +40,7 @@ enum class BackgroundStyle(val label: String, val subtitle: String) {
 }
 
 enum class IconStyle(val label: String, val subtitle: String) {
-    HYPER_GLASS("澎湃玻璃", "渐变光感 + 玻璃光边"),
+    HYPER_GLASS("质感玻璃", "渐变光感 + 玻璃光边"),
     SOFT_TONAL("柔和拟态", "柔和浅底圆润图标"),
     MINIMAL_OUTLINE("极简线条", "轻盈描边轮廓"),
 }

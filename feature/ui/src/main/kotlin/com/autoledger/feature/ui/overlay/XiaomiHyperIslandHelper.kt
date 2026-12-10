@@ -29,15 +29,15 @@ data class HyperIslandStatus(
     val summaryText: String
         get() = when {
             hasMiuiFocusPermission && hasPromotedNotificationPermission ->
-                "小米超级岛（V$focusProtocolVersion）与 Android 实时更新均已就绪"
+                "状态栏焦点通知（V$focusProtocolVersion）与实时更新胶囊均已就绪"
             hasMiuiFocusPermission ->
-                "小米焦点/超级岛权限已就绪（协议 V$focusProtocolVersion）"
+                "状态栏焦点通知权限已就绪（协议 V$focusProtocolVersion）"
             hasPromotedNotificationPermission ->
-                "Android 16+ 实时更新胶囊已就绪（系统未授予小米焦点白名单时自动使用实时胶囊）"
+                "Android 16+ 实时更新胶囊已就绪，支付后自动在状态栏弹出快捷提醒"
             isXiaomiDevice ->
-                "已适配小米超级岛（miui.focus.param）与 Android 实时更新；如系统未对侧载应用放行焦点白名单，可在通知设置中开启「实时更新/焦点通知」"
+                "已适配状态栏焦点通知与实时更新胶囊；如未弹出实时胶囊，可在应用通知设置中开启「实时更新 / 焦点通知」"
             else ->
-                "非小米设备，已启用 Android 实时更新胶囊降级适配"
+                "已启用状态栏实时更新胶囊与标准通知快捷选类适配"
         }
 }
 
