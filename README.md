@@ -39,31 +39,6 @@
 
 ---
 
-## 双版本共存与本地构建
-
-本项目通过 Gradle `productFlavors` 区分自用版与对外发布版，可在同一台手机上**完全共存、数据隔离**：
-
-- **对外发布版 (`publicRelease`)**：包名 `com.autoledger.release`，应用名 `AutoLedger`
-- **自用开发版 (`personal`)**：包名 `com.autoledger.app`，应用名 `AutoLedger 自用`
-
-### 本地编译步骤
-
-1. （可选）如需使用正式 Release 密钥签名，复制 `keystore.properties.example` 为 `keystore.properties` 并填入你的密钥信息（`keystore.properties` 已加入 `.gitignore`，不会入库）。
-2. 执行构建命令：
-
-```bash
-# 运行核心模块单元测试
-./gradlew :core:rules:test :feature:capture:testDebugUnitTest :feature:reconcile:testDebugUnitTest :feature:ui:testDebugUnitTest
-
-# 打包对外发布版 Release APK
-./gradlew :app:assemblePublicReleaseRelease
-
-# 打包自用版 Release APK
-./gradlew :app:assemblePersonalRelease
-```
-
----
-
 ## 开源协议
 
 本项目基于 [MIT License](LICENSE) 开源。
