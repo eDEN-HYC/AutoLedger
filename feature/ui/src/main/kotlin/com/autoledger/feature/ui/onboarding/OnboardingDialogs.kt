@@ -35,6 +35,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,7 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.autoledger.feature.ui.components.HyperGlassSurface
+import com.autoledger.feature.ui.components.hyperGlassRimBorder
 import com.autoledger.feature.ui.theme.PreAuthAmber
 
 private data class WelcomePage(
@@ -109,11 +110,13 @@ fun WelcomeOnboardingDialog(
         onDismissRequest = onStartBrowsing,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        HyperGlassSurface(
+        Surface(
             shape = RoundedCornerShape(28.dp),
-            solidFallbackColor = colors.surfaceContainerHigh,
-            elevated = true,
-            tintWithPrimary = true,
+            color = colors.surfaceContainerHigh,
+            contentColor = colors.onSurface,
+            border = hyperGlassRimBorder(strengthMultiplier = 0.9f),
+            tonalElevation = 6.dp,
+            shadowElevation = 12.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp),
@@ -362,11 +365,13 @@ fun SectionCoachDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        HyperGlassSurface(
+        Surface(
             shape = RoundedCornerShape(26.dp),
-            solidFallbackColor = colors.surfaceContainerHigh,
-            elevated = true,
-            tintWithPrimary = true,
+            color = colors.surfaceContainerHigh,
+            contentColor = colors.onSurface,
+            border = hyperGlassRimBorder(strengthMultiplier = 0.9f),
+            tonalElevation = 6.dp,
+            shadowElevation = 12.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp),
@@ -479,10 +484,13 @@ fun GuideStepDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        HyperGlassSurface(
+        Surface(
             shape = RoundedCornerShape(26.dp),
-            solidFallbackColor = colors.surfaceContainerHigh,
-            elevated = true,
+            color = colors.surfaceContainerHigh,
+            contentColor = colors.onSurface,
+            border = hyperGlassRimBorder(strengthMultiplier = 0.9f),
+            tonalElevation = 6.dp,
+            shadowElevation = 12.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 22.dp),
