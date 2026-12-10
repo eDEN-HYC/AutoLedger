@@ -16,6 +16,7 @@ import androidx.lifecycle.lifecycleScope
 import com.autoledger.core.rules.fusion.FusionOutcome
 import com.autoledger.feature.reconcile.ocr.OcrScreenshotProcessor
 import com.autoledger.feature.ui.AutoLedgerAppRoot
+import com.autoledger.feature.ui.onboarding.OnboardingRepository
 import com.autoledger.feature.ui.overlay.QuickConfirmNotifier
 import com.autoledger.feature.ui.theme.AppearanceRepository
 import dagger.hilt.android.AndroidEntryPoint
@@ -27,6 +28,7 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var quickConfirmNotifier: QuickConfirmNotifier
     @Inject lateinit var appearanceRepository: AppearanceRepository
+    @Inject lateinit var onboardingRepository: OnboardingRepository
     @Inject lateinit var ocrScreenshotProcessor: OcrScreenshotProcessor
 
     private var ocrFeedbackMessage by mutableStateOf<String?>(null)
@@ -45,6 +47,7 @@ class MainActivity : ComponentActivity() {
             AutoLedgerAppRoot(
                 quickConfirmNotifier = quickConfirmNotifier,
                 appearanceRepository = appearanceRepository,
+                onboardingRepository = onboardingRepository,
                 ocrBannerMessage = ocrFeedbackMessage,
                 onDismissOcrBanner = { ocrFeedbackMessage = null },
                 pendingOpenTxId = pendingOpenTxId,

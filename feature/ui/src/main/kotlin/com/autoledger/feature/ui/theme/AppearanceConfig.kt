@@ -47,16 +47,16 @@ enum class IconStyle(val label: String, val subtitle: String) {
 
 data class AppearanceConfig(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val palette: ThemePalette = ThemePalette.HYPER_BLUE,
+    val palette: ThemePalette = ThemePalette.MINT_TEAL,
     val customHue: Float = 210f,
     val customSaturation: Float = 0.72f,
-    val backgroundStyle: BackgroundStyle = BackgroundStyle.HYPER_DAWN,
-    val customImagePath: String? = null,
+    val backgroundStyle: BackgroundStyle = BackgroundStyle.CUSTOM_IMAGE,
+    val customImagePath: String? = DEFAULT_BACKDROP_ASSET_URI,
     val iconStyle: IconStyle = IconStyle.HYPER_GLASS,
     val glassEnabled: Boolean = true,
-    val glassOpacity: Float = 0.68f,
-    val backdropBlurDp: Float = 26f,
-    val glassBorderAlpha: Float = 0.65f,
+    val glassOpacity: Float = 0.46f,
+    val backdropBlurDp: Float = 6f,
+    val glassBorderAlpha: Float = 1.0f,
     val floatingGlassNavBar: Boolean = true,
     val capsuleMotionEnabled: Boolean = true,
 ) {
@@ -67,6 +67,11 @@ data class AppearanceConfig(
         backdropBlurDp = backdropBlurDp.coerceIn(0f, 48f),
         glassBorderAlpha = glassBorderAlpha.coerceIn(0f, 1.0f),
     )
+
+    companion object {
+        const val ASSET_URI_PREFIX = "asset://"
+        const val DEFAULT_BACKDROP_ASSET_URI = "asset://default_backdrop.jpg"
+    }
 }
 
 @Singleton
@@ -84,8 +89,7 @@ class AppearanceRepository @Inject constructor(
     }
 
     fun resetToHyperOsDefault() {
-        val currentImage = _config.value.customImagePath
-        val next = AppearanceConfig(customImagePath = currentImage)
+        val next = AppearanceConfig()
         _config.value = next
         saveToPrefs(next)
     }
@@ -120,7 +124,9 @@ class AppearanceRepository @Inject constructor(
 
     fun clearCustomBackgroundImage() {
         _config.value.customImagePath?.let { path ->
-            runCatching { File(path).delete() }
+            if (!path.startsWith(AppearanceConfig.ASSET_URI_PREFIX)) {
+                runCatching { File(path).delete() }
+            }
         }
         update {
             it.copy(
@@ -140,15 +146,23 @@ class AppearanceRepository @Inject constructor(
             ?: ThemeMode.SYSTEM
         val palette = prefs.getString(KEY_PALETTE, null)
             ?.let { name -> ThemePalette.entries.firstOrNull { it.name == name } }
-            ?: ThemePalette.HYPER_BLUE
+            ?: ThemePalette.MINT_TEAL
         val bgStyle = prefs.getString(KEY_BG_STYLE, null)
             ?.let { name -> BackgroundStyle.entries.firstOrNull { it.name == name } }
-            ?: BackgroundStyle.HYPER_DAWN
+            ?: BackgroundStyle.CUSTOM_IMAGE
         val iconStyle = prefs.getString(KEY_ICON_STYLE, null)
             ?.let { name -> IconStyle.entries.firstOrNull { it.name == name } }
             ?: IconStyle.HYPER_GLASS
-        val imagePath = prefs.getString(KEY_CUSTOM_IMAGE_PATH, null)
-            ?.takeIf { File(it).exists() }
+        val imagePath = if (!prefs.contains(KEY_CUSTOM_IMAGE_PATH)) {
+            AppearanceConfig.DEFAULT_BACKDROP_ASSET_URI
+        } else {
+            prefs.getString(KEY_CUSTOM_IMAGE_PATH, "")
+                ?.takeIf { raw ->
+                    raw.isNotBlank() && (
+                        raw.startsWith(AppearanceConfig.ASSET_URI_PREFIX) || File(raw).exists()
+                    )
+                }
+        }
 
         return AppearanceConfig(
             themeMode = themeMode,
@@ -163,9 +177,9 @@ class AppearanceRepository @Inject constructor(
             customImagePath = imagePath,
             iconStyle = iconStyle,
             glassEnabled = prefs.getBoolean(KEY_GLASS_ENABLED, true),
-            glassOpacity = prefs.getFloat(KEY_GLASS_OPACITY, 0.68f),
-            backdropBlurDp = prefs.getFloat(KEY_BACKDROP_BLUR_DP, 26f),
-            glassBorderAlpha = prefs.getFloat(KEY_GLASS_BORDER_ALPHA, 0.65f),
+            glassOpacity = prefs.getFloat(KEY_GLASS_OPACITY, 0.46f),
+            backdropBlurDp = prefs.getFloat(KEY_BACKDROP_BLUR_DP, 6f),
+            glassBorderAlpha = prefs.getFloat(KEY_GLASS_BORDER_ALPHA, 1.0f),
             floatingGlassNavBar = prefs.getBoolean(KEY_FLOATING_NAV_BAR, true),
             capsuleMotionEnabled = prefs.getBoolean(KEY_CAPSULE_MOTION_ENABLED, true),
         ).normalized()
@@ -178,7 +192,7 @@ class AppearanceRepository @Inject constructor(
             .putFloat(KEY_CUSTOM_HUE, c.customHue)
             .putFloat(KEY_CUSTOM_SATURATION, c.customSaturation)
             .putString(KEY_BG_STYLE, c.backgroundStyle.name)
-            .putString(KEY_CUSTOM_IMAGE_PATH, c.customImagePath)
+            .putString(KEY_CUSTOM_IMAGE_PATH, c.customImagePath.orEmpty())
             .putString(KEY_ICON_STYLE, c.iconStyle.name)
             .putBoolean(KEY_GLASS_ENABLED, c.glassEnabled)
             .putFloat(KEY_GLASS_OPACITY, c.glassOpacity)

@@ -13,6 +13,12 @@ import com.autoledger.core.model.FieldProvenance
 import com.autoledger.core.model.TransactionStatus
 import com.autoledger.core.model.TransactionType
 import com.autoledger.core.rules.engine.RuleEngine
+import com.autoledger.feature.ui.theme.AppearanceConfig
+import com.autoledger.feature.ui.theme.AppearanceRepository
+import com.autoledger.feature.ui.theme.BackgroundStyle
+import com.autoledger.feature.ui.theme.IconStyle
+import com.autoledger.feature.ui.theme.ThemeMode
+import com.autoledger.feature.ui.theme.ThemePalette
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -26,12 +32,30 @@ import javax.inject.Singleton
 
 @Serializable
 data class PortableBackupPayload(
-    val schemaVersion: Int = 1,
+    val schemaVersion: Int = 2,
     val exportedAtEpochMs: Long,
     val rulesJson: String,
     val accounts: List<BackupAccountDto>,
     val categories: List<BackupCategoryDto>,
     val transactions: List<BackupTransactionDto>,
+    val appearance: BackupAppearanceDto? = null,
+)
+
+@Serializable
+data class BackupAppearanceDto(
+    val themeMode: String,
+    val palette: String,
+    val customHue: Float,
+    val customSaturation: Float,
+    val backgroundStyle: String,
+    val usesBuiltInBackdrop: Boolean = false,
+    val iconStyle: String,
+    val glassEnabled: Boolean,
+    val glassOpacity: Float,
+    val backdropBlurDp: Float,
+    val glassBorderAlpha: Float,
+    val floatingGlassNavBar: Boolean,
+    val capsuleMotionEnabled: Boolean,
 )
 
 @Serializable
@@ -98,6 +122,7 @@ class LocalBackupManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val database: AutoLedgerDatabase,
     private val ruleEngine: RuleEngine,
+    private val appearanceRepository: AppearanceRepository,
 ) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -155,12 +180,30 @@ class LocalBackupManager @Inject constructor(
             )
         }
 
+        val currentAppearance = appearanceRepository.config.value
+        val appearanceDto = BackupAppearanceDto(
+            themeMode = currentAppearance.themeMode.name,
+            palette = currentAppearance.palette.name,
+            customHue = currentAppearance.customHue,
+            customSaturation = currentAppearance.customSaturation,
+            backgroundStyle = currentAppearance.backgroundStyle.name,
+            usesBuiltInBackdrop = currentAppearance.customImagePath == AppearanceConfig.DEFAULT_BACKDROP_ASSET_URI,
+            iconStyle = currentAppearance.iconStyle.name,
+            glassEnabled = currentAppearance.glassEnabled,
+            glassOpacity = currentAppearance.glassOpacity,
+            backdropBlurDp = currentAppearance.backdropBlurDp,
+            glassBorderAlpha = currentAppearance.glassBorderAlpha,
+            floatingGlassNavBar = currentAppearance.floatingGlassNavBar,
+            capsuleMotionEnabled = currentAppearance.capsuleMotionEnabled,
+        )
+
         val payload = PortableBackupPayload(
             exportedAtEpochMs = System.currentTimeMillis(),
             rulesJson = ruleEngine.exportJson(),
             accounts = accounts,
             categories = categories,
             transactions = transactions,
+            appearance = appearanceDto,
         )
         BackupCrypto.encrypt(json.encodeToString(payload), passphrase)
     }
@@ -238,6 +281,34 @@ class LocalBackupManager @Inject constructor(
                                 createdAtEpochMs = tx.createdAtEpochMs,
                                 updatedAtEpochMs = tx.updatedAtEpochMs,
                             )
+                        )
+                    }
+                }
+
+                payload.appearance?.let { saved ->
+                    appearanceRepository.update { existing ->
+                        val restoredStyle = BackgroundStyle.entries.firstOrNull { it.name == saved.backgroundStyle }
+                            ?: existing.backgroundStyle
+                        val resolvedImage = when {
+                            saved.usesBuiltInBackdrop -> AppearanceConfig.DEFAULT_BACKDROP_ASSET_URI
+                            restoredStyle == BackgroundStyle.CUSTOM_IMAGE -> existing.customImagePath
+                                ?: AppearanceConfig.DEFAULT_BACKDROP_ASSET_URI
+                            else -> existing.customImagePath
+                        }
+                        existing.copy(
+                            themeMode = ThemeMode.entries.firstOrNull { it.name == saved.themeMode } ?: existing.themeMode,
+                            palette = ThemePalette.entries.firstOrNull { it.name == saved.palette } ?: existing.palette,
+                            customHue = saved.customHue,
+                            customSaturation = saved.customSaturation,
+                            backgroundStyle = restoredStyle,
+                            customImagePath = resolvedImage,
+                            iconStyle = IconStyle.entries.firstOrNull { it.name == saved.iconStyle } ?: existing.iconStyle,
+                            glassEnabled = saved.glassEnabled,
+                            glassOpacity = saved.glassOpacity,
+                            backdropBlurDp = saved.backdropBlurDp,
+                            glassBorderAlpha = saved.glassBorderAlpha,
+                            floatingGlassNavBar = saved.floatingGlassNavBar,
+                            capsuleMotionEnabled = saved.capsuleMotionEnabled,
                         )
                     }
                 }

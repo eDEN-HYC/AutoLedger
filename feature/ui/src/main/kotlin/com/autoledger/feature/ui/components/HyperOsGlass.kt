@@ -45,6 +45,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -294,23 +295,39 @@ fun MeshGradientCanvas(
 
 @Composable
 private fun rememberDownsampledBitmap(path: String?): androidx.compose.runtime.State<ImageBitmap?> {
+    val context = LocalContext.current
     return produceState<ImageBitmap?>(initialValue = null, key1 = path) {
         value = if (path.isNullOrBlank()) {
             null
         } else {
             withContext(Dispatchers.IO) {
                 runCatching {
-                    val file = File(path)
-                    if (!file.exists()) return@runCatching null
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeFile(path, bounds)
-                    val maxDim = max(bounds.outWidth, bounds.outHeight)
-                    var sample = 1
-                    while (maxDim / sample > 1440) {
-                        sample *= 2
+                    if (path.startsWith(AppearanceConfig.ASSET_URI_PREFIX)) {
+                        val assetName = path.removePrefix(AppearanceConfig.ASSET_URI_PREFIX)
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        context.assets.open(assetName).use { BitmapFactory.decodeStream(it, null, bounds) }
+                        val maxDim = max(bounds.outWidth, bounds.outHeight)
+                        var sample = 1
+                        while (maxDim / sample > 1440) {
+                            sample *= 2
+                        }
+                        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+                        context.assets.open(assetName).use {
+                            BitmapFactory.decodeStream(it, null, opts)?.asImageBitmap()
+                        }
+                    } else {
+                        val file = File(path)
+                        if (!file.exists()) return@runCatching null
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeFile(path, bounds)
+                        val maxDim = max(bounds.outWidth, bounds.outHeight)
+                        var sample = 1
+                        while (maxDim / sample > 1440) {
+                            sample *= 2
+                        }
+                        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+                        BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
                     }
-                    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-                    BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
                 }.getOrNull()
             }
         }

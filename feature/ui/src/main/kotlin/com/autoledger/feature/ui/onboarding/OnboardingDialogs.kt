@@ -1,0 +1,594 @@
+package com.autoledger.feature.ui.onboarding
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.autoledger.feature.ui.components.HyperGlassSurface
+import com.autoledger.feature.ui.theme.PreAuthAmber
+
+private data class WelcomePage(
+    val icon: ImageVector,
+    val badge: String,
+    val title: String,
+    val subtitle: String,
+    val bullets: List<String>,
+)
+
+private val welcomePages = listOf(
+    WelcomePage(
+        icon = Icons.Rounded.Shield,
+        badge = "隐私优先",
+        title = "纯本地自动记账",
+        subtitle = "无云端服务器，不申请无障碍权限，规避支付软件风控。",
+        bullets = listOf(
+            "所有账单使用 SQLCipher 加密保存在本机，永不上传。",
+            "仅通过系统「通知使用权」识别微信、支付宝支付提醒。",
+            "同时支持导入支付宝 / 微信 CSV 账单或分享截图离线 OCR。",
+        ),
+    ),
+    WelcomePage(
+        icon = Icons.Rounded.Tune,
+        badge = "极简配置",
+        title = "只需 2 项权限即可开用",
+        subtitle = "其余高级功能全部按需选配，不折腾也能稳定自动记账。",
+        bullets = listOf(
+            "必选：开启「通知使用权」与「忽略电池优化」。",
+            "可选：银行短信补录、小米超级岛、悬浮窗按需开启。",
+            "进阶：IMAP 邮箱对账与 WebDAV 备份均非必须，可随时跳过。",
+        ),
+    ),
+    WelcomePage(
+        icon = Icons.Rounded.NotificationsActive,
+        badge = "顺手体验",
+        title = "通知栏 / 灵动岛一键选类",
+        subtitle = "每次自动记账后，无需打开 App 就能快速修正分类。",
+        bullets = listOf(
+            "下拉通知或小米超级岛卡片，直接一键切换常见分类。",
+            "点「选分类」弹出毛玻璃快捷面板，覆盖全部消费类别。",
+            "点击通知卡片本身，直达首页并打开该笔账单的用途详情。",
+        ),
+    ),
+)
+
+@Composable
+fun WelcomeOnboardingDialog(
+    onGoToSettings: () -> Unit,
+    onStartBrowsing: () -> Unit,
+) {
+    var step by remember { mutableIntStateOf(0) }
+    val colors = MaterialTheme.colorScheme
+
+    Dialog(
+        onDismissRequest = onStartBrowsing,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        HyperGlassSurface(
+            shape = RoundedCornerShape(28.dp),
+            solidFallbackColor = colors.surfaceContainerHigh,
+            elevated = true,
+            tintWithPrimary = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 20.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "欢迎使用 AutoLedger",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    TextButton(
+                        onClick = onStartBrowsing,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text("跳过", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+
+                Spacer(Modifier.height(6.dp))
+
+                AnimatedContent(
+                    targetState = step,
+                    transitionSpec = {
+                        val forward = targetState > initialState
+                        val enter = slideInHorizontally { w -> if (forward) w / 4 else -w / 4 } + fadeIn()
+                        val exit = slideOutHorizontally { w -> if (forward) -w / 4 else w / 4 } + fadeOut()
+                        enter togetherWith exit
+                    },
+                    label = "welcomeStep",
+                ) { pageIdx ->
+                    val page = welcomePages[pageIdx]
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(colors.primaryContainer.copy(alpha = 0.85f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = page.icon,
+                                    contentDescription = null,
+                                    tint = colors.onPrimaryContainer,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = "${pageIdx + 1}/${welcomePages.size} · ${page.badge}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.primary,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                                Text(
+                                    text = page.title,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = colors.onSurface,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+
+                        Text(
+                            text = page.subtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                        )
+
+                        Spacer(Modifier.height(14.dp))
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            page.bullets.forEach { bullet ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.Top,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(top = 7.dp)
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.primary),
+                                    )
+                                    Text(
+                                        text = bullet,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.onSurface,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(20.dp))
+
+                // 进度圆点
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    welcomePages.indices.forEach { idx ->
+                        val active = idx == step
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 4.dp)
+                                .height(6.dp)
+                                .width(if (active) 20.dp else 6.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (active) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.28f),
+                                ),
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                if (step < welcomePages.lastIndex) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (step > 0) {
+                            OutlinedButton(
+                                onClick = { step -= 1 },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text("上一步")
+                            }
+                        }
+                        Button(
+                            onClick = { step += 1 },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("下一步")
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = onStartBrowsing,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                        ) {
+                            Text("先逛逛账单", maxLines = 1)
+                        }
+                        Button(
+                            onClick = onGoToSettings,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                        ) {
+                            Text("去开启核心权限", maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class SectionCoachSpec(
+    val icon: ImageVector,
+    val title: String,
+    val subtitle: String,
+    val highlights: List<String>,
+)
+
+private fun coachSpecFor(section: AppSection): SectionCoachSpec = when (section) {
+    AppSection.LEDGER -> SectionCoachSpec(
+        icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+        title = "账单总览",
+        subtitle = "你的日常收支中心，所有自动与手动记账都会汇总在这里。",
+        highlights = listOf(
+            "顶部展示当月结余与收支趋势，可按月份与类型筛选。",
+            "点击任意一条账单，即可修改分类/备注或查看原始通知溯源。",
+            "支持导入支付宝、微信官方 CSV 账单进行历史补录与对账。",
+        ),
+    )
+
+    AppSection.DRAFT_BOX -> SectionCoachSpec(
+        icon = Icons.Rounded.Inbox,
+        title = "预授权与待核对",
+        subtitle = "帮你把「未最终扣款」和「需要确认」的交易单独收拢。",
+        highlights = listOf(
+            "酒店押金、租车等预授权交易会暂存在这里，核销后自动转正式账单。",
+            "识别置信度偏低或缺少分类的交易也会进入待核对队列，防止脏数据污染统计。",
+            "核对无误后一键确认即可归入主账单。",
+        ),
+    )
+
+    AppSection.PERSONALIZATION -> SectionCoachSpec(
+        icon = Icons.Rounded.Palette,
+        title = "个性化外观",
+        subtitle = "默认已为你配置好薄荷青绿 + 毛玻璃质感，所有细节均可自由调整。",
+        highlights = listOf(
+            "可自由切换深浅模式、主题配色、自定义色相与图标风格。",
+            "支持更换相册壁纸、调节毛玻璃通透度、模糊度与高光描边。",
+            "你的外观设置会随加密备份一并导出，换机恢复不丢失。",
+        ),
+    )
+
+    AppSection.SETTINGS -> SectionCoachSpec(
+        icon = Icons.Rounded.Tune,
+        title = "权限与备份设置",
+        subtitle = "把顶部「2/2 采集权限体检」点亮即可稳定自动记账。",
+        highlights = listOf(
+            "每项权限与配置旁都配有「？」分步说明，照做即可完成。",
+            "短信、悬浮窗、IMAP 邮箱对账等均为可选功能，请按需决定是否开启。",
+            "页面底部支持端到端加密本地导出、WebDAV 换机备份与重温引导。",
+        ),
+    )
+}
+
+@Composable
+fun SectionCoachDialog(
+    section: AppSection,
+    onDismiss: () -> Unit,
+) {
+    val spec = remember(section) { coachSpecFor(section) }
+    val colors = MaterialTheme.colorScheme
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        HyperGlassSurface(
+            shape = RoundedCornerShape(26.dp),
+            solidFallbackColor = colors.surfaceContainerHigh,
+            elevated = true,
+            tintWithPrimary = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(colors.primaryContainer.copy(alpha = 0.85f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = spec.icon,
+                            contentDescription = null,
+                            tint = colors.onPrimaryContainer,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "板块速览",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.primary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = spec.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                Text(
+                    text = spec.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    spec.highlights.forEach { item ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = colors.primary,
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .size(14.dp),
+                            )
+                            Text(
+                                text = item,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("知道了")
+                }
+            }
+        }
+    }
+}
+
+data class GuideDialogContent(
+    val title: String,
+    val badge: String,
+    val whyNeeded: String,
+    val steps: List<String>,
+    val caution: String? = null,
+)
+
+/**
+ * 统一的 HyperOS 毛玻璃分步配置指引弹窗（用于权限说明、灵动岛、IMAP、WebDAV 等）。
+ */
+@Composable
+fun GuideStepDialog(
+    content: GuideDialogContent,
+    onDismiss: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        HyperGlassSurface(
+            shape = RoundedCornerShape(26.dp),
+            solidFallbackColor = colors.surfaceContainerHigh,
+            elevated = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+            ) {
+                Text(
+                    text = content.badge,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = content.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                )
+
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = content.whyNeeded,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+
+                if (!content.caution.isNullOrBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(PreAuthAmber.copy(alpha = 0.14f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WarningAmber,
+                            contentDescription = null,
+                            tint = PreAuthAmber,
+                            modifier = Modifier
+                                .padding(top = 1.dp)
+                                .size(16.dp),
+                        )
+                        Text(
+                            text = content.caution,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "配置步骤",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(8.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    content.steps.forEachIndexed { idx, stepText ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.primaryContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = "${idx + 1}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.onPrimaryContainer,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            Text(
+                                text = stepText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("明白了")
+                }
+            }
+        }
+    }
+}

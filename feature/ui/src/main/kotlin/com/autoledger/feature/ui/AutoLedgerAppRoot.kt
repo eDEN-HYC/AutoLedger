@@ -32,11 +32,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
-import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Tune
@@ -68,18 +66,22 @@ import com.autoledger.feature.ui.components.HyperGlassSurface
 import com.autoledger.feature.ui.components.HyperOsBackdrop
 import com.autoledger.feature.ui.components.TranStarPanelCard
 import com.autoledger.feature.ui.components.hyperGlassContainerColor
+import com.autoledger.feature.ui.onboarding.AppSection
+import com.autoledger.feature.ui.onboarding.OnboardingRepository
+import com.autoledger.feature.ui.onboarding.SectionCoachDialog
+import com.autoledger.feature.ui.onboarding.WelcomeOnboardingDialog
 import com.autoledger.feature.ui.overlay.QuickConfirmBannerState
 import com.autoledger.feature.ui.overlay.QuickConfirmNotifier
 import com.autoledger.feature.ui.screen.DraftBoxScreen
 import com.autoledger.feature.ui.screen.HealthAndBackupScreen
 import com.autoledger.feature.ui.screen.LedgerScreen
 import com.autoledger.feature.ui.screen.PersonalizationScreen
-import com.autoledger.feature.ui.screen.RuleDebuggerScreen
 import com.autoledger.feature.ui.theme.AppearanceRepository
 import com.autoledger.feature.ui.theme.AutoLedgerTheme
 
 private data class NavTab(
     val label: String,
+    val section: AppSection,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 )
@@ -88,23 +90,24 @@ private data class NavTab(
 fun AutoLedgerAppRoot(
     quickConfirmNotifier: QuickConfirmNotifier,
     appearanceRepository: AppearanceRepository,
+    onboardingRepository: OnboardingRepository,
     ocrBannerMessage: String? = null,
     onDismissOcrBanner: () -> Unit = {},
     pendingOpenTxId: String? = null,
     onConsumedOpenTx: () -> Unit = {},
 ) {
     val tabs = listOf(
-        NavTab("账单", Icons.AutoMirrored.Rounded.ReceiptLong, Icons.AutoMirrored.Outlined.ReceiptLong),
-        NavTab("预授权", Icons.Rounded.Inbox, Icons.Outlined.Inbox),
-        NavTab("调试", Icons.Rounded.BugReport, Icons.Outlined.BugReport),
-        NavTab("个性化", Icons.Rounded.Palette, Icons.Outlined.Palette),
-        NavTab("设置", Icons.Rounded.Tune, Icons.Outlined.Tune),
+        NavTab("账单", AppSection.LEDGER, Icons.AutoMirrored.Rounded.ReceiptLong, Icons.AutoMirrored.Outlined.ReceiptLong),
+        NavTab("预授权", AppSection.DRAFT_BOX, Icons.Rounded.Inbox, Icons.Outlined.Inbox),
+        NavTab("个性化", AppSection.PERSONALIZATION, Icons.Rounded.Palette, Icons.Outlined.Palette),
+        NavTab("设置", AppSection.SETTINGS, Icons.Rounded.Tune, Icons.Outlined.Tune),
     )
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var bannerOpenTxId by remember { mutableStateOf<String?>(null) }
     val effectiveOpenTxId = pendingOpenTxId ?: bannerOpenTxId
     val activeBanner by quickConfirmNotifier.activeBanner.collectAsState()
     val appearance by appearanceRepository.config.collectAsState()
+    val onboardingState by onboardingRepository.state.collectAsState()
 
     LaunchedEffect(effectiveOpenTxId) {
         if (!effectiveOpenTxId.isNullOrBlank()) {
@@ -230,11 +233,35 @@ fun AutoLedgerAppRoot(
                                 },
                             )
                             1 -> DraftBoxScreen()
-                            2 -> RuleDebuggerScreen()
-                            3 -> PersonalizationScreen()
-                            4 -> HealthAndBackupScreen()
+                            2 -> PersonalizationScreen()
+                            3 -> HealthAndBackupScreen(
+                                onReplayOnboarding = {
+                                    onboardingRepository.resetAllGuides()
+                                    selectedTab = 0
+                                },
+                            )
                         }
                     }
+                }
+            }
+
+            if (!onboardingState.welcomeCompleted) {
+                WelcomeOnboardingDialog(
+                    onGoToSettings = {
+                        onboardingRepository.completeWelcome()
+                        selectedTab = 3
+                    },
+                    onStartBrowsing = {
+                        onboardingRepository.completeWelcome()
+                    },
+                )
+            } else {
+                val activeSection = tabs.getOrNull(selectedTab)?.section
+                if (activeSection != null && activeSection !in onboardingState.seenSections) {
+                    SectionCoachDialog(
+                        section = activeSection,
+                        onDismiss = { onboardingRepository.markSectionSeen(activeSection) },
+                    )
                 }
             }
         }

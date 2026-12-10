@@ -37,6 +37,17 @@ class AppearanceThemeTest {
     }
 
     @Test
+    fun defaultAppearanceConfig_matchesBundledReleasePreset() {
+        val defaults = AppearanceConfig()
+        assertThat(defaults.palette).isEqualTo(ThemePalette.MINT_TEAL)
+        assertThat(defaults.customImagePath).isEqualTo(AppearanceConfig.DEFAULT_BACKDROP_ASSET_URI)
+        assertThat(defaults.glassEnabled).isTrue()
+        assertThat(defaults.glassOpacity).isEqualTo(0.46f)
+        assertThat(defaults.backdropBlurDp).isEqualTo(6f)
+        assertThat(defaults.glassBorderAlpha).isEqualTo(1.0f)
+    }
+
+    @Test
     fun resolvePaletteColorScheme_supportsAllPalettes() {
         ThemePalette.entries.forEach { palette ->
             val light = resolvePaletteColorScheme(palette, 180f, 0.7f, darkTheme = false)
