@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -345,10 +346,10 @@ fun HealthAndBackupScreen(
             item {
                 TranStarPanelCard {
                     PermissionRow(
-                        title = "通知使用权（微信 / 支付宝）",
+                        title = "通知使用权",
                         badge = "必选",
                         badgeAccent = MaterialTheme.colorScheme.primary,
-                        reason = "仅本地读取支付提醒以自动记账，不申请无障碍，数据绝不上传。",
+                        reason = "仅本地读取微信/支付宝支付提醒以自动记账，不申请无障碍，数据绝不上传。",
                         granted = health.notificationListenerGranted,
                         onHelp = { activeGuide = GUIDE_NOTIFICATION_LISTENER },
                     ) {
@@ -356,7 +357,7 @@ fun HealthAndBackupScreen(
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), thickness = 0.6.dp)
                     PermissionRow(
-                        title = "忽略电池优化（防杀后台）",
+                        title = "忽略电池优化",
                         badge = "必选",
                         badgeAccent = MaterialTheme.colorScheme.primary,
                         reason = "防止系统锁屏后清理后台，避免通知监听断连导致漏记。",
@@ -367,7 +368,7 @@ fun HealthAndBackupScreen(
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), thickness = 0.6.dp)
                     PermissionRow(
-                        title = "银行动账短信权限",
+                        title = "银行动账短信",
                         badge = "可选",
                         badgeAccent = MaterialTheme.colorScheme.onSurfaceVariant,
                         reason = "仅用于补录未走微信/支付宝的银行卡直接刷卡短信，不开不影响日常使用。",
@@ -385,7 +386,7 @@ fun HealthAndBackupScreen(
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), thickness = 0.6.dp)
                     PermissionRow(
-                        title = "悬浮确认窗权限",
+                        title = "悬浮确认窗",
                         badge = "可选",
                         badgeAccent = MaterialTheme.colorScheme.onSurfaceVariant,
                         reason = "仅用于应用外弹出轻量确认气泡；不开也可直接在通知栏/灵动岛选分类。",
@@ -777,49 +778,60 @@ private fun PermissionRow(
     onHelp: () -> Unit,
     onAction: () -> Unit,
 ) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Row(
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
                 TranStarTag(text = badge, color = badgeAccent)
             }
-            Text(
-                text = reason,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = if (granted) "已就绪" else if (badge == "必选") "未开启（开启后即可自动记账）" else "未开启（按需选配）",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (granted) IncomeGreen else PreAuthAmber,
-            )
+            IconButton(
+                onClick = onHelp,
+                modifier = Modifier.size(32.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                    contentDescription = "配置说明",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            OutlinedButton(
+                onClick = onAction,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text(if (granted) "查看" else "去开启", maxLines = 1)
+            }
         }
-        IconButton(
-            onClick = onHelp,
-            modifier = Modifier.size(32.dp),
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
-                contentDescription = "配置说明",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        OutlinedButton(
-            onClick = onAction,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            Text(if (granted) "查看" else "去开启", maxLines = 1)
-        }
+        Text(
+            text = reason,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = if (granted) "已就绪" else if (badge == "必选") "未开启（开启后即可自动记账）" else "未开启（按需选配）",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (granted) IncomeGreen else PreAuthAmber,
+        )
     }
 }
 
