@@ -284,7 +284,7 @@ class RuleEngine(
     ): String? {
         if (!cardLast4.isNullOrBlank()) return "CARD_$cardLast4"
         if (!rawAccount.isNullOrBlank()) {
-            // 若付款方式文案中包含 4 位尾号（如「招商银行借记卡(4681)」），提取尾号统一归口为 CARD_4681
+            // 若付款方式文案中包含 4 位尾号（如「招商银行借记卡(1234)」），提取尾号统一归口为 CARD_1234
             val embeddedLast4 = Regex("\\(?(\\d{4})\\)?").find(rawAccount)?.groupValues?.get(1)
             if (embeddedLast4 != null) return "CARD_$embeddedLast4"
 

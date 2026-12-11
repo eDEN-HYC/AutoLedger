@@ -22,7 +22,7 @@ class CaptureExtractorTest {
             ScreenNodeSnapshot("42.50"),
             ScreenNodeSnapshot("已优惠¥5.00"),
             ScreenNodeSnapshot("支付方式"),
-            ScreenNodeSnapshot("招商银行借记卡(4681)"),
+            ScreenNodeSnapshot("招商银行借记卡(1234)"),
             ScreenNodeSnapshot("完成"),
         )
 
@@ -30,7 +30,7 @@ class CaptureExtractorTest {
         assertThat(extracted).isNotNull()
         assertThat(extracted!!.merchant).isEqualTo("麦当劳(中关村店)")
         assertThat(extracted.amountWithCurrency).isEqualTo("¥42.50")
-        assertThat(extracted.paymentMethod).isEqualTo("招商银行借记卡(4681)")
+        assertThat(extracted.paymentMethod).isEqualTo("招商银行借记卡(1234)")
         assertThat(extracted.toCanonicalRuleText()).contains("实付：¥42.50")
     }
 
@@ -75,13 +75,13 @@ class CaptureExtractorTest {
 
     @Test
     fun `SMS pre-filter allows CMB bank SMS and rejects OTP-only SMS`() {
-        val cmbSms = "【招商银行】您账户4681于12月01日18:15在GOOGLE*GOOGLE*ONE 01M预授权冻结SGD28.99（人民币149.59）"
+        val cmbSms = "【招商银行】您账户1234于12月01日18:15在GOOGLE*GOOGLE*ONE 01M预授权冻结SGD28.99（人民币149.59）"
         assertThat(FinancialSmsPreFilter.isCandidate("95555", cmbSms)).isTrue()
 
         val otpSms = "【招商银行】您正在登录手机银行，验证码391042，请勿泄露。"
         assertThat(FinancialSmsPreFilter.isCandidate("95555", otpSms)).isFalse()
 
-        val limitSms = "【招商银行】尊敬的客户，已将您开立的尾号4681账户的非柜面渠道支出限额设置为日限额5000.00元，年限额200000.00元（折合人民币金额），该限额是指在非柜台渠道发起各类出金交易（包括但不限于转账汇款、境外汇款、快捷支付、POS消费、ATM取款等）的统一限额。"
+        val limitSms = "【招商银行】尊敬的客户，已将您开立的尾号1234账户的非柜面渠道支出限额设置为日限额5000.00元，年限额200000.00元（折合人民币金额），该限额是指在非柜台渠道发起各类出金交易（包括但不限于转账汇款、境外汇款、快捷支付、POS消费、ATM取款等）的统一限额。"
         assertThat(FinancialSmsPreFilter.isCandidate("95555", limitSms)).isFalse()
     }
 
@@ -101,7 +101,7 @@ class CaptureExtractorTest {
             OcrBoxLine("支付时间", left = 80, top = 900, bottom = 950),
             OcrBoxLine("2026年12月9日 19:20:30", left = 360, top = 902, bottom = 952),
             OcrBoxLine("支付方式", left = 80, top = 980, bottom = 1030),
-            OcrBoxLine("招商银行储蓄卡(4681)", left = 360, top = 982, bottom = 1032),
+            OcrBoxLine("招商银行储蓄卡(1234)", left = 360, top = 982, bottom = 1032),
             OcrBoxLine("交易单号", left = 80, top = 1060, bottom = 1110),
             OcrBoxLine("4200002488202612091234567890", left = 360, top = 1062, bottom = 1112),
         )
@@ -112,7 +112,7 @@ class CaptureExtractorTest {
         assertThat(extracted).isNotNull()
         assertThat(extracted!!.merchant).isEqualTo("麦当劳中国")
         assertThat(extracted.amountWithCurrency).isEqualTo("¥42.50")
-        assertThat(extracted.paymentMethod).isEqualTo("招商银行储蓄卡(4681)")
+        assertThat(extracted.paymentMethod).isEqualTo("招商银行储蓄卡(1234)")
         assertThat(extracted.itemDescription).isEqualTo("麦辣鸡腿堡套餐")
         assertThat(extracted.orderId).isEqualTo("4200002488202612091234567890")
         assertThat(extracted.isRefund).isFalse()
@@ -212,7 +212,7 @@ class CaptureExtractorTest {
             ScreenNodeSnapshot("零钱充值"),
             ScreenNodeSnapshot("500.00"),
             ScreenNodeSnapshot("当前状态 充值完成"),
-            ScreenNodeSnapshot("支付方式 招商银行储蓄卡(4681)"),
+            ScreenNodeSnapshot("支付方式 招商银行储蓄卡(1234)"),
             ScreenNodeSnapshot("交易单号 110261209100028311776087313522"),
         )
         val recharge = PaymentNodeExtractor.extract(PaymentNodeExtractor.PKG_WECHAT, rechargeNodes)
@@ -227,14 +227,14 @@ class CaptureExtractorTest {
             ScreenNodeSnapshot("零钱提现"),
             ScreenNodeSnapshot("-800.80"),
             ScreenNodeSnapshot("当前状态 提现已到账"),
-            ScreenNodeSnapshot("提现银行 招商银行储蓄卡(4681)"),
+            ScreenNodeSnapshot("提现银行 招商银行储蓄卡(1234)"),
             ScreenNodeSnapshot("服务费 ¥0.80"),
         )
         val withdraw = PaymentNodeExtractor.extract(PaymentNodeExtractor.PKG_WECHAT, withdrawNodes)
         assertThat(withdraw).isNotNull()
         assertThat(withdraw!!.isTransfer).isTrue()
         assertThat(withdraw.amountWithCurrency).isEqualTo("¥800.80")
-        assertThat(withdraw.paymentMethod).isEqualTo("招商银行储蓄卡(4681)")
+        assertThat(withdraw.paymentMethod).isEqualTo("招商银行储蓄卡(1234)")
 
         // 原支出订单状态为「已全额退款」但金额带负号 -> 保持为 EXPENSE，不误判为退款入账
         val refundedOriginalExpense = listOf(
@@ -274,7 +274,7 @@ class CaptureExtractorTest {
             NotificationWalletTransferGuard.shouldSuppressBankCreditNotification(
                 packageName = "cmb.pb",
                 title = "招商银行",
-                body = "您账户4681于12月09日20:56收款人民币1.00",
+                body = "您账户1234于12月09日20:56收款人民币1.00",
                 epochMs = t0 + 3L,
             )
         ).isTrue()
@@ -284,7 +284,7 @@ class CaptureExtractorTest {
             NotificationWalletTransferGuard.shouldSuppressBankCreditNotification(
                 packageName = "cmb.pb",
                 title = "招商银行",
-                body = "您账户4681于12月09日20:56消费人民币18.00",
+                body = "您账户1234于12月09日20:56消费人民币18.00",
                 epochMs = t0 + 10_000L,
             )
         ).isFalse()
@@ -294,7 +294,7 @@ class CaptureExtractorTest {
             NotificationWalletTransferGuard.shouldSuppressBankCreditNotification(
                 packageName = "cmb.pb",
                 title = "招商银行",
-                body = "您账户4681于12月09日21:00收款人民币500.00",
+                body = "您账户1234于12月09日21:00收款人民币500.00",
                 epochMs = t0 + 120_000L,
             )
         ).isFalse()

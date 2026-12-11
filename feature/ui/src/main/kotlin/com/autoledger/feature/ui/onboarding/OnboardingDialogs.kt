@@ -1,18 +1,25 @@
 package com.autoledger.feature.ui.onboarding
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -29,6 +36,7 @@ import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.MarkEmailRead
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Sms
@@ -50,7 +58,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -75,7 +94,7 @@ private val welcomePages = listOf(
         bullets = listOf(
             "所有账单使用 SQLCipher 加密保存在本机，永不上传。",
             "仅通过系统「通知使用权」识别微信、支付宝支付提醒。",
-            "同时支持导入支付宝 / 微信 CSV 账单或分享截图离线 OCR。",
+            "同时支持一键导入微信（.xlsx / .csv）与支付宝（.csv）官方账单，自动去重补录历史流水。",
         ),
     ),
     WelcomePage(
@@ -363,7 +382,10 @@ private data class LedgerGuideStep(
     val title: String,
     val summary: String,
     val steps: List<String>,
+    val spotlightButtonIndex: Int,
+    val headerLabel: String = "账单工具栏上手指引",
     val caution: String? = null,
+    val isQuickStartFinal: Boolean = false,
 )
 
 private val ledgerGuideSteps = listOf(
@@ -372,8 +394,9 @@ private val ledgerGuideSteps = listOf(
         badge = "顶部按钮 1 · 快捷检索",
         title = "全账本跨月搜索",
         summary = "快速定位任意一笔历史消费、退款或转账记录。",
+        spotlightButtonIndex = 0,
         steps = listOf(
-            "点击账单页右上角「放大镜」图标展开搜索栏。",
+            "点击上方高亮的「放大镜」图标展开搜索栏。",
             "输入金额、商户名或原交易关键词，自动跨月检索全账本。",
             "点击任意命中记录即可修改用途/分类或查看原始通知溯源。",
         ),
@@ -383,9 +406,10 @@ private val ledgerGuideSteps = listOf(
         badge = "顶部按钮 2 · 历史补录",
         title = "导入微信 / 支付宝账单",
         summary = "适合首次上手时一次性补全历史流水，自动去重不重记。",
+        spotlightButtonIndex = 1,
         steps = listOf(
             "在微信或支付宝中导出官方账单文件（支持微信 .xlsx/.csv、支付宝 .csv）。",
-            "点击账单页右上角「文件上传」图标，在系统文件选择器中选中该账单。",
+            "点击上方高亮的「文件上传」图标，在系统文件选择器中选中该账单。",
             "应用在本地自动解析、区分内部转账并与已有通知账单智能合并。",
         ),
     ),
@@ -394,9 +418,10 @@ private val ledgerGuideSteps = listOf(
         badge = "顶部按钮 3 · 可选补录",
         title = "银行短信一键回扫",
         summary = "补录未走微信/支付宝的银行卡直接刷卡或转账动账短信。",
+        spotlightButtonIndex = 2,
         steps = listOf(
             "如需使用，请先在「设置」页开启可选的「银行动账短信」权限。",
-            "点击账单页右上角「短信」图标，即可本地回扫近 30 天银行动账短信。",
+            "点击上方高亮的「短信」图标，即可本地回扫近 30 天银行动账短信。",
             "日常仅用微信、支付宝付款的用户可忽略此按钮，完全不影响自动记账。",
         ),
     ),
@@ -405,10 +430,39 @@ private val ledgerGuideSteps = listOf(
         badge = "顶部按钮 4 · 进阶非必须",
         title = "IMAP 邮箱对账同步",
         summary = "定时或手动拉取银行电子账单邮件，辅助核销与补录。",
+        spotlightButtonIndex = 3,
         caution = "此功能完全非必须，日常记账无需配置。因涉及邮箱授权码与邮件读取，有一定配置门槛与凭据管理风险，请自行判断是否开启。",
         steps = listOf(
             "如确认需要，请先在「设置 → IMAP 邮箱对账」填写应用专用授权码与发件人白名单。",
-            "配置完成后，点击账单页右上角「邮件」图标即可立即拉取近 30 天对账邮件。",
+            "配置完成后，点击上方高亮的「邮件」图标即可立即拉取近 30 天对账邮件。",
+        ),
+    ),
+    LedgerGuideStep(
+        icon = Icons.Rounded.RocketLaunch,
+        badge = "快速开始 1/2 · 微信账单流水",
+        title = "从微信申请并导出账单",
+        summary = "跟着下面 4 步导出微信官方账单，纯本地解析，不上传任何数据。",
+        spotlightButtonIndex = 1,
+        headerLabel = "快速开始 · 导入历史账单",
+        steps = listOf(
+            "打开微信，依次点击底部「我」→「服务」→「钱包」。",
+            "点击右上角「账单」，再点击右上角「常见问题」→「下载账单」。",
+            "选择用途为「用于个人对账」，按需选择时间范围（建议先选近 1–3 个月），填写接收邮箱并验证支付密码提交。",
+            "在邮箱下载微信发来的 .zip 压缩包，用微信服务通知中的 6 位解压密码，解压得到 .xlsx 或 .csv 文件保存到手机。",
+        ),
+    ),
+    LedgerGuideStep(
+        icon = Icons.Rounded.UploadFile,
+        badge = "快速开始 2/2 · 支付宝 & 导入",
+        title = "支付宝导出并导入本应用",
+        summary = "账单解压完成后，点击上方高亮的「文件上传」按钮即可一键入账。",
+        spotlightButtonIndex = 1,
+        headerLabel = "快速开始 · 导入历史账单",
+        isQuickStartFinal = true,
+        steps = listOf(
+            "支付宝导出：打开支付宝 →「我的」→「账单」→ 右上角「…」→「开具交易流水证明」→ 选择「用于个人对账」，填写邮箱并解压收到的 .csv 文件。",
+            "点击上方高亮的「文件上传」图标（顶部第 2 个按钮），在文件选择器中选中解压后的微信 .xlsx/.csv 或支付宝 .csv。",
+            "导入过程纯本地完成，自动识别消费、退款与零钱充提，并与已有通知账单智能去重合并。",
         ),
     ),
 )
@@ -418,10 +472,6 @@ fun SectionCoachDialog(
     section: AppSection,
     onDismiss: () -> Unit,
 ) {
-    if (section == AppSection.LEDGER) {
-        LedgerWalkthroughDialog(onDismiss = onDismiss)
-        return
-    }
     val spec = remember(section) { coachSpecFor(section) }
     val colors = MaterialTheme.colorScheme
 
@@ -526,31 +576,133 @@ fun SectionCoachDialog(
     }
 }
 
+/**
+ * 账单页聚焦聚光灯引导浮层：
+ * - 前 4 步依次挖孔高亮顶部工具栏 4 个真实按钮，并用指示线精确指向当前按钮；
+ * - 紧接着 2 步为「快速开始：微信/支付宝账单流水导出与导入教程」，聚焦导入按钮并支持一键直达文件选择器。
+ */
 @Composable
-private fun LedgerWalkthroughDialog(
+fun LedgerWalkthroughOverlay(
+    toolbarButtonBounds: Map<Int, Rect>,
     onDismiss: () -> Unit,
+    onStartBillImport: () -> Unit,
 ) {
     var step by remember { mutableIntStateOf(0) }
     val colors = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val currentStep = ledgerGuideSteps[step]
+    val targetRect = toolbarButtonBounds[currentStep.spotlightButtonIndex]
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+    val animSpec = spring<Float>(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = Spring.StiffnessMediumLow,
+    )
+    val animLeft by animateFloatAsState(targetRect?.left ?: 0f, animationSpec = animSpec, label = "spotLeft")
+    val animTop by animateFloatAsState(targetRect?.top ?: 0f, animationSpec = animSpec, label = "spotTop")
+    val animRight by animateFloatAsState(targetRect?.right ?: 0f, animationSpec = animSpec, label = "spotRight")
+    val animBottom by animateFloatAsState(targetRect?.bottom ?: 0f, animationSpec = animSpec, label = "spotBottom")
+
+    val hasValidTarget = targetRect != null && targetRect.width > 1f && targetRect.height > 1f
+    val cardTopDp = remember(targetRect, density) {
+        if (targetRect != null && targetRect.bottom > 1f) {
+            with(density) { targetRect.bottom.toDp() } + 28.dp
+        } else {
+            112.dp
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+            ),
     ) {
+        // 1. 全屏半透明遮罩 + 目标按钮精准挖孔聚光灯 + 指向引导线
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+        ) {
+            drawRect(color = Color.Black.copy(alpha = 0.64f))
+
+            if (hasValidTarget) {
+                val padPx = 5.dp.toPx()
+                val holeLeft = animLeft - padPx
+                val holeTop = animTop - padPx
+                val holeWidth = (animRight - animLeft) + padPx * 2f
+                val holeHeight = (animBottom - animTop) + padPx * 2f
+                val corner = CornerRadius(holeHeight / 2f, holeHeight / 2f)
+
+                // 挖空聚光灯，清晰露出底层真实按钮
+                drawRoundRect(
+                    color = Color.Transparent,
+                    topLeft = Offset(holeLeft, holeTop),
+                    size = Size(holeWidth, holeHeight),
+                    cornerRadius = corner,
+                    blendMode = BlendMode.Clear,
+                )
+
+                // 外圈柔和光晕
+                drawRoundRect(
+                    color = colors.primary.copy(alpha = 0.34f),
+                    topLeft = Offset(holeLeft - 3.dp.toPx(), holeTop - 3.dp.toPx()),
+                    size = Size(holeWidth + 6.dp.toPx(), holeHeight + 6.dp.toPx()),
+                    cornerRadius = CornerRadius((holeHeight + 6.dp.toPx()) / 2f, (holeHeight + 6.dp.toPx()) / 2f),
+                    style = Stroke(width = 5.dp.toPx()),
+                )
+
+                // 高亮主描边圈
+                drawRoundRect(
+                    color = colors.primary,
+                    topLeft = Offset(holeLeft, holeTop),
+                    size = Size(holeWidth, holeHeight),
+                    cornerRadius = corner,
+                    style = Stroke(width = 2.2.dp.toPx()),
+                )
+
+                // 指示竖线 + 指向按钮的三角箭头
+                val centerX = (animLeft + animRight) / 2f
+                val lineStartY = animBottom + padPx + 4.dp.toPx()
+                val lineEndY = animBottom + 26.dp.toPx()
+                if (lineEndY > lineStartY) {
+                    val arrowSize = 5.5.dp.toPx()
+                    val arrowPath = Path().apply {
+                        moveTo(centerX, lineStartY)
+                        lineTo(centerX - arrowSize, lineStartY + arrowSize * 1.25f)
+                        lineTo(centerX + arrowSize, lineStartY + arrowSize * 1.25f)
+                        close()
+                    }
+                    drawPath(path = arrowPath, color = colors.primary)
+                    drawLine(
+                        color = colors.primary,
+                        start = Offset(centerX, lineStartY + arrowSize),
+                        end = Offset(centerX, lineEndY),
+                        strokeWidth = 2.dp.toPx(),
+                    )
+                }
+            }
+        }
+
+        // 2. 不透明引导说明卡片（位于被聚焦按钮正下方）
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = colors.surfaceContainerHigh,
             contentColor = colors.onSurface,
-            border = hyperGlassRimBorder(strengthMultiplier = 0.9f),
+            border = hyperGlassRimBorder(strengthMultiplier = 0.95f),
             tonalElevation = 6.dp,
-            shadowElevation = 12.dp,
+            shadowElevation = 14.dp,
             modifier = Modifier
+                .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .padding(top = cardTopDp, start = 18.dp, end = 18.dp, bottom = 24.dp),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 22.dp, vertical = 18.dp),
             ) {
                 Row(
@@ -559,7 +711,7 @@ private fun LedgerWalkthroughDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "账单工具栏上手指引",
+                        text = currentStep.headerLabel,
                         style = MaterialTheme.typography.labelLarge,
                         color = colors.primary,
                         fontWeight = FontWeight.SemiBold,
@@ -568,7 +720,10 @@ private fun LedgerWalkthroughDialog(
                         onClick = onDismiss,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                     ) {
-                        Text("跳过", style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            if (currentStep.isQuickStartFinal) "稍后再导" else "跳过",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
                     }
                 }
 
@@ -725,17 +880,26 @@ private fun LedgerWalkthroughDialog(
                             Text("上一步")
                         }
                     }
-                    Button(
-                        onClick = {
-                            if (step < ledgerGuideSteps.lastIndex) {
-                                step += 1
-                            } else {
-                                onDismiss()
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(if (step < ledgerGuideSteps.lastIndex) "下一步" else "开始使用")
+                    if (currentStep.isQuickStartFinal) {
+                        Button(
+                            onClick = onStartBillImport,
+                            modifier = Modifier.weight(1.3f),
+                        ) {
+                            Text("立即导入账单")
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                if (step < ledgerGuideSteps.lastIndex) {
+                                    step += 1
+                                } else {
+                                    onDismiss()
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(if (step == 3) "查看账单导入教程" else "下一步")
+                        }
                     }
                 }
             }

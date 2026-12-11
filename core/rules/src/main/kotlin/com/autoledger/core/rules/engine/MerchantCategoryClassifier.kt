@@ -9,7 +9,7 @@ data class CategoryClassification(
 
 /**
  * 统一商户/商品/备注自动归类器（供账单导入、实时通知/短信/邮箱融合与 UI 兜底共用）：
- * - 优先匹配用户高频/自定义商户与备注规则（AI：Google/Gemini/OpenAI/GPT/DeepSeek、Valve/Steam、湖南工商大学学生公寓水电费、悦信互动餐饮、U净洗衣生活服务）
+ * - 优先匹配高频商户与备注规则（AI：Google/Gemini/OpenAI/GPT/DeepSeek、Valve/Steam、学生公寓水电费等）
  * - 再匹配通用消费关键词；未命中时返回 null，保留未归类状态以便首页展示「一键快速归类」胶囊。
  */
 object MerchantCategoryClassifier {
@@ -50,17 +50,11 @@ object MerchantCategoryClassifier {
         if (containsAny(combined, "valve", "steampowered", "steam")) {
             return CategoryClassification(categoryId = "entertainment", suggestedNote = "Steam游戏支付")
         }
-        if (containsAny(combined, "湖南工商大学学生公寓水电费", "学生公寓水电")) {
+        if (containsAny(combined, "学生公寓水电", "宿舍水电")) {
             return CategoryClassification(categoryId = "housing", suggestedNote = "水电费")
-        }
-        if (containsAny(combined, "悦信互动")) {
-            return CategoryClassification(categoryId = "food")
         }
         if (containsAny(combined, "u净")) {
             return CategoryClassification(categoryId = "life", suggestedNote = "洗衣类服务")
-        }
-        if (containsAny(combined, "趣智校园", "趣智科技")) {
-            return CategoryClassification(categoryId = "life")
         }
 
         // 2. AI 分类（统一收录 Google / Gemini、OpenAI / GPT、DeepSeek 及主流 AI 服务，商户/商品/备注任一命中即自动归类）

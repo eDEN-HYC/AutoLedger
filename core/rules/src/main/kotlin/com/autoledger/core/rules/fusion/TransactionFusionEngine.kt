@@ -689,7 +689,7 @@ class TransactionFusionEngine(
      * 1. 新事件为 TRANSFER（如微信「零钱充值」/「零钱提现」/「信用卡还款」）：匹配 10 分钟内同金额同币种的 EXPENSE/INCOME（如银行扣款短信），自动合并并升级为 TRANSFER。
      * 2. 新事件为 EXPENSE/INCOME（如银行扣款/入账短信）：
      *    - 若 10 分钟内已有同金额 TRANSFER，直接归并进该 TRANSFER；
-     *    - 若 10 分钟内存在相反方向（EXPENSE ↔ INCOME）且账户标识明确不同的记录（如 CARD_4681 支出 ¥500 + CARD_0134 入账 ¥500），
+     *    - 若 10 分钟内存在相反方向（EXPENSE ↔ INCOME）且账户标识明确不同的记录（如 CARD_1234 支出 ¥500 + CARD_5678 入账 ¥500），
      *      自动识别为「银行账户间互转」并合并升级为单一 TRANSFER，不计入消费支出。
      */
     private suspend fun findCrossAccountTransferCandidate(incoming: ParsedTransaction): Transaction? {

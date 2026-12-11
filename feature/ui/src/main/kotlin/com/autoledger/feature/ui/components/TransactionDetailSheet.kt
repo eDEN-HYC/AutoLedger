@@ -188,7 +188,7 @@ fun TransactionDetailSheetContent(
         OutlinedTextField(
             value = account,
             onValueChange = { account = it },
-            label = { Text("账户标识（如 CARD_4681 / 微信零钱 / 花呗）") },
+            label = { Text("账户标识（如 CARD_1234 / 微信零钱 / 花呗）") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )

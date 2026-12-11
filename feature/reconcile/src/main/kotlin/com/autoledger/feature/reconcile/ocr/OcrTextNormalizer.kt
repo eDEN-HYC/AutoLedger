@@ -1,7 +1,7 @@
 package com.autoledger.feature.reconcile.ocr
 
 /**
- * 带二维坐标的离线 OCR 文本行，用于在截图里还原左右对齐的「标签 - 值」结构（如 `付款方式   招商银行借记卡(4681)`）。
+ * 带二维坐标的离线 OCR 文本行，用于在截图里还原左右对齐的「标签 - 值」结构（如 `付款方式   招商银行借记卡(1234)`）。
  */
 data class OcrPositionedLine(
     val text: String,

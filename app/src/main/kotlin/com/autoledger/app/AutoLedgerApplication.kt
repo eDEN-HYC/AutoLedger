@@ -39,7 +39,7 @@ class AutoLedgerApplication : Application(), Configuration.Provider {
     }
 
     /**
-     * 幂等修复历史版本因「商品说明含充值」被误判为 TRANSFER 的第三方商户充值支出（如趣智校园、校园卡/话费/水电充值等）。
+     * 幂等修复历史版本因「商品说明含充值」被误判为 TRANSFER 的第三方商户充值支出（如校园卡/话费/水电/服务类充值等）。
      * 严格排除真正的自有账户内部互转（零钱/余额宝/支付宝余额/信用卡或花呗还款/银行互转/提现）。
      */
     private fun repairMisclassifiedMerchantRecharges() {

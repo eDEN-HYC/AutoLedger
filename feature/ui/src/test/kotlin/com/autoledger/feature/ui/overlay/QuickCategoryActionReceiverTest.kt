@@ -27,7 +27,7 @@ class QuickCategoryActionReceiverTest {
     fun `HyperIsland focus param json includes quick category action buttons`() {
         val json = XiaomiHyperIslandHelper.buildFocusParamJson(
             badgeText = "已自动记账",
-            merchantTitle = "智云食品有限责任公司",
+            merchantTitle = "示例食品有限责任公司",
             amountText = "-¥1.98",
             detailContent = "-¥1.98 · 支付宝 · 分类：餐饮美食",
             shortChipText = "-¥1.98",

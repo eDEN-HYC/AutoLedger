@@ -57,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -67,6 +68,7 @@ import com.autoledger.feature.ui.components.HyperOsBackdrop
 import com.autoledger.feature.ui.components.TranStarPanelCard
 import com.autoledger.feature.ui.components.hyperGlassContainerColor
 import com.autoledger.feature.ui.onboarding.AppSection
+import com.autoledger.feature.ui.onboarding.LedgerWalkthroughOverlay
 import com.autoledger.feature.ui.onboarding.OnboardingRepository
 import com.autoledger.feature.ui.onboarding.SectionCoachDialog
 import com.autoledger.feature.ui.onboarding.WelcomeOnboardingDialog
@@ -104,6 +106,8 @@ fun AutoLedgerAppRoot(
     )
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var bannerOpenTxId by remember { mutableStateOf<String?>(null) }
+    var ledgerToolbarBounds by remember { mutableStateOf<Map<Int, Rect>>(emptyMap()) }
+    var csvImportTrigger by remember { mutableIntStateOf(0) }
     val effectiveOpenTxId = pendingOpenTxId ?: bannerOpenTxId
     val activeBanner by quickConfirmNotifier.activeBanner.collectAsState()
     val appearance by appearanceRepository.config.collectAsState()
@@ -231,6 +235,12 @@ fun AutoLedgerAppRoot(
                                     onConsumedOpenTx()
                                     bannerOpenTxId = null
                                 },
+                                onToolbarButtonBoundsChanged = { idx, rect ->
+                                    if (ledgerToolbarBounds[idx] != rect) {
+                                        ledgerToolbarBounds = ledgerToolbarBounds + (idx to rect)
+                                    }
+                                },
+                                triggerCsvImportToken = csvImportTrigger,
                             )
                             1 -> DraftBoxScreen()
                             2 -> PersonalizationScreen()
@@ -258,10 +268,21 @@ fun AutoLedgerAppRoot(
             } else {
                 val activeSection = tabs.getOrNull(selectedTab)?.section
                 if (activeSection != null && activeSection !in onboardingState.seenSections) {
-                    SectionCoachDialog(
-                        section = activeSection,
-                        onDismiss = { onboardingRepository.markSectionSeen(activeSection) },
-                    )
+                    if (activeSection == AppSection.LEDGER) {
+                        LedgerWalkthroughOverlay(
+                            toolbarButtonBounds = ledgerToolbarBounds,
+                            onDismiss = { onboardingRepository.markSectionSeen(AppSection.LEDGER) },
+                            onStartBillImport = {
+                                onboardingRepository.markSectionSeen(AppSection.LEDGER)
+                                csvImportTrigger += 1
+                            },
+                        )
+                    } else {
+                        SectionCoachDialog(
+                            section = activeSection,
+                            onDismiss = { onboardingRepository.markSectionSeen(activeSection) },
+                        )
+                    }
                 }
             }
         }

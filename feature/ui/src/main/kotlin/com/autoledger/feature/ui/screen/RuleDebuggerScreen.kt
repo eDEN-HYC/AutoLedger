@@ -158,9 +158,9 @@ class RuleDebuggerViewModel @Inject constructor(
 
     companion object {
         const val SAMPLE_CMB_PREAUTH =
-            "【招商银行】您账户4681于12月01日18:15在GOOGLE*GOOGLE*ONE 01M  SINGAPORE     SGP预授权冻结SGD28.99（人民币149.59），请留意后续扣款通知。"
+            "【招商银行】您账户1234于12月01日18:15在EXAMPLE*CLOUD SERVICE 01M  SINGAPORE     SGP预授权冻结SGD28.99（人民币149.59），请留意后续扣款通知。"
         const val SAMPLE_CMB_SETTLE =
-            "【招商银行】您账户4681于12月02日17:55在GOOGLE*GOOGLE*ONE 01M\\8 MARINA BOULEVARD完成扣款人民币149.59（交易预授权时间12月01日18:15）"
+            "【招商银行】您账户1234于12月02日17:55在EXAMPLE*CLOUD SERVICE 01M\\8 MARINA BOULEVARD完成扣款人民币149.59（交易预授权时间12月01日18:15）"
     }
 }
 

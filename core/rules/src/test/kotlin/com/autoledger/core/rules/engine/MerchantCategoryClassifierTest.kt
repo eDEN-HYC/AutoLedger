@@ -56,16 +56,16 @@ class MerchantCategoryClassifierTest {
 
         val utility = MerchantCategoryClassifier.classify(
             txType = TransactionType.EXPENSE,
-            merchantName = "湖南工商大学学生公寓水电费",
+            merchantName = "某高校学生公寓水电费",
         )
         assertThat(utility.categoryId).isEqualTo("housing")
         assertThat(utility.suggestedNote).isEqualTo("水电费")
 
-        val yuexin = MerchantCategoryClassifier.classify(
+        val canteen = MerchantCategoryClassifier.classify(
             txType = TransactionType.EXPENSE,
-            merchantName = "悦信互动",
+            merchantName = "示例校园食堂",
         )
-        assertThat(yuexin.categoryId).isEqualTo("food")
+        assertThat(canteen.categoryId).isEqualTo("food")
 
         val ujing = MerchantCategoryClassifier.classify(
             txType = TransactionType.EXPENSE,

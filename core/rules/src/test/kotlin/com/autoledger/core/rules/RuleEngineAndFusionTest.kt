@@ -45,7 +45,7 @@ class RuleEngineAndFusionTest {
             sourceHash = "sms_cmb_preauth_1",
             sourceOrigin = "95555",
             capturedAtEpochMs = day1Time,
-            rawBody = "【招商银行】您账户4681于12月01日18:15在GOOGLE*GOOGLE*ONE 01M  SINGAPORE     SGP预授权冻结SGD28.99（人民币149.59），请留意后续扣款通知。",
+            rawBody = "【招商银行】您账户1234于12月01日18:15在GOOGLE*GOOGLE*ONE 01M  SINGAPORE     SGP预授权冻结SGD28.99（人民币149.59），请留意后续扣款通知。",
         )
 
         val preAuthOutcome = fusionEngine.ingest(preAuthEvent)
@@ -53,7 +53,7 @@ class RuleEngineAndFusionTest {
         val pendingTx = (preAuthOutcome as FusionOutcome.Created).transaction
         assertThat(pendingTx.status).isEqualTo(TransactionStatus.PENDING_AUTH)
         assertThat(pendingTx.txType).isEqualTo(TransactionType.EXPENSE)
-        assertThat(pendingTx.accountIdentifier).isEqualTo("CARD_4681")
+        assertThat(pendingTx.accountIdentifier).isEqualTo("CARD_1234")
         assertThat(pendingTx.originalAmount.currencyCode).isEqualTo("SGD")
         assertThat(pendingTx.originalAmount.minorUnits).isEqualTo(2899L)
         assertThat(pendingTx.billingAmount?.currencyCode).isEqualTo("CNY")
@@ -66,7 +66,7 @@ class RuleEngineAndFusionTest {
             sourceHash = "sms_cmb_settle_2",
             sourceOrigin = "95555",
             capturedAtEpochMs = day2Time,
-            rawBody = "【招商银行】您账户4681于12月02日17:55在GOOGLE*GOOGLE*ONE 01M\\8 MARINA BOULEVARD完成扣款人民币149.59（交易预授权时间12月01日18:15）",
+            rawBody = "【招商银行】您账户1234于12月02日17:55在GOOGLE*GOOGLE*ONE 01M\\8 MARINA BOULEVARD完成扣款人民币149.59（交易预授权时间12月01日18:15）",
         )
 
         val settleOutcome = fusionEngine.ingest(settleEvent)
@@ -95,7 +95,7 @@ class RuleEngineAndFusionTest {
             sourceHash = "a11y_wechat_starbucks_1",
             sourceOrigin = "com.tencent.mm",
             capturedAtEpochMs = t0,
-            rawBody = "支付成功\n商户：星巴克咖啡(国贸店)\n实付：¥38.00\n付款方式：招商银行借记卡(4681)",
+            rawBody = "支付成功\n商户：星巴克咖啡(国贸店)\n实付：¥38.00\n付款方式：招商银行借记卡(1234)",
         )
         val first = fusionEngine.ingest(wechatA11y)
         assertThat(first).isInstanceOf(FusionOutcome.Created::class.java)
@@ -106,14 +106,14 @@ class RuleEngineAndFusionTest {
             sourceHash = "sms_cmb_38_1",
             sourceOrigin = "95555",
             capturedAtEpochMs = t0 + 45_000L,
-            rawBody = "【招商银行】您账户4681于12月03日09:10快捷支付38.00元，余额1020.50元。",
+            rawBody = "【招商银行】您账户1234于12月03日09:10快捷支付38.00元，余额1020.50元。",
         )
         val second = fusionEngine.ingest(bankSms)
         assertThat(second).isInstanceOf(FusionOutcome.Merged::class.java)
         val merged = (second as FusionOutcome.Merged).transaction
 
         assertThat(merged.merchantName).isEqualTo("星巴克咖啡(国贸店)")
-        assertThat(merged.accountIdentifier).isEqualTo("CARD_4681")
+        assertThat(merged.accountIdentifier).isEqualTo("CARD_1234")
         assertThat(merged.fieldProvenance.merchantSource).isEqualTo(CaptureChannel.ACCESSIBILITY)
         assertThat(merged.fieldProvenance.accountSource).isEqualTo(CaptureChannel.SMS)
         assertThat(store.transactions).hasSize(1)
@@ -165,7 +165,7 @@ class RuleEngineAndFusionTest {
                 sourceHash = "exp_199",
                 sourceOrigin = "com.eg.android.AlipayGphone",
                 capturedAtEpochMs = day0 - 3600_000L,
-                rawBody = "支付成功\n收款方：淘宝官方旗舰店\n实付：¥199.00\n付款方式：招商银行借记卡(4681)",
+                rawBody = "支付成功\n收款方：淘宝官方旗舰店\n实付：¥199.00\n付款方式：招商银行借记卡(1234)",
             )
         ) as FusionOutcome.Created).transaction
 
@@ -189,13 +189,13 @@ class RuleEngineAndFusionTest {
                 sourceHash = "refund_sms_199",
                 sourceOrigin = "95555",
                 capturedAtEpochMs = day2,
-                rawBody = "【招商银行】您账户4681于12月05日收到退款入账人民币199.00元。",
+                rawBody = "【招商银行】您账户1234于12月05日收到退款入账人民币199.00元。",
             )
         )
         assertThat(bankRefundOutcome).isInstanceOf(FusionOutcome.Merged::class.java)
         val mergedRefund = (bankRefundOutcome as FusionOutcome.Merged).transaction
         assertThat(mergedRefund.id).isEqualTo(appRefund.id)
-        assertThat(mergedRefund.accountIdentifier).isEqualTo("CARD_4681")
+        assertThat(mergedRefund.accountIdentifier).isEqualTo("CARD_1234")
         assertThat(store.transactions.values.count { it.txType == TransactionType.REFUND }).isEqualTo(1)
     }
 
@@ -206,7 +206,7 @@ class RuleEngineAndFusionTest {
             sourceHash = "wallet_openai_1usd",
             sourceOrigin = "com.google.android.apps.walletnfcrel",
             capturedAtEpochMs = 1_764_730_000_000L,
-            rawBody = "$1.00 at OPENAI ending in 4681",
+            rawBody = "$1.00 at OPENAI ending in 1234",
         )
         val outcome = fusionEngine.ingest(cardCheck)
         assertThat(outcome).isInstanceOf(FusionOutcome.Created::class.java)
@@ -267,7 +267,7 @@ class RuleEngineAndFusionTest {
                 sourceHash = "sms_cmb_transfer_1",
                 sourceOrigin = "95555",
                 capturedAtEpochMs = t0,
-                rawBody = "【招商银行】您账户4681于12月09日12:20跨行转账转出人民币500.00元，余额2000.00元。",
+                rawBody = "【招商银行】您账户1234于12月09日12:20跨行转账转出人民币500.00元，余额2000.00元。",
             )
         )
         assertThat(cmbTransfer).isInstanceOf(FusionOutcome.Created::class.java)
@@ -280,7 +280,7 @@ class RuleEngineAndFusionTest {
                 sourceHash = "sms_cmb_debit_500",
                 sourceOrigin = "95555",
                 capturedAtEpochMs = t0 + 3_600_000L,
-                rawBody = "【招商银行】您账户4681于12月09日13:20快捷支付人民币500.00元。",
+                rawBody = "【招商银行】您账户1234于12月09日13:20快捷支付人民币500.00元。",
             )
         )
         assertThat(bankDebit).isInstanceOf(FusionOutcome.Created::class.java)
@@ -292,7 +292,7 @@ class RuleEngineAndFusionTest {
                 sourceHash = "a11y_wechat_recharge_500",
                 sourceOrigin = "com.tencent.mm",
                 capturedAtEpochMs = t0 + 3_605_000L,
-                rawBody = "内部转账\n商户：零钱充值\n实付：¥500.00\n付款方式：招商银行储蓄卡(4681)",
+                rawBody = "内部转账\n商户：零钱充值\n实付：¥500.00\n付款方式：招商银行储蓄卡(1234)",
             )
         )
         assertThat(wechatRecharge).isInstanceOf(FusionOutcome.Merged::class.java)
@@ -307,7 +307,7 @@ class RuleEngineAndFusionTest {
                 sourceHash = "sms_card_a_800",
                 sourceOrigin = "95555",
                 capturedAtEpochMs = t0 + 7_200_000L,
-                rawBody = "【招商银行】您账户4681于12月09日14:20支出人民币800.00元。",
+                rawBody = "【招商银行】您账户1234于12月09日14:20支出人民币800.00元。",
             )
         )
         assertThat(cardADebit).isInstanceOf(FusionOutcome.Created::class.java)
@@ -318,13 +318,13 @@ class RuleEngineAndFusionTest {
                 sourceHash = "sms_card_b_800",
                 sourceOrigin = "95588",
                 capturedAtEpochMs = t0 + 7_230_000L,
-                rawBody = "【工商银行】您尾号0134卡12月09日14:20收入人民币800.00元。",
+                rawBody = "【工商银行】您尾号5678卡12月09日14:20收入人民币800.00元。",
             )
         )
         assertThat(cardBCredit).isInstanceOf(FusionOutcome.Merged::class.java)
         val pairedTransfer = (cardBCredit as FusionOutcome.Merged).transaction
         assertThat(pairedTransfer.txType).isEqualTo(TransactionType.TRANSFER)
-        assertThat(pairedTransfer.accountIdentifier).isEqualTo("CARD_4681 → CARD_0134")
+        assertThat(pairedTransfer.accountIdentifier).isEqualTo("CARD_1234 → CARD_5678")
 
         // 4. 银行非柜面日限额设置短信（5000 元限额）绝不可误记为支出或转账
         val limitSms = fusionEngine.ingest(
@@ -333,7 +333,7 @@ class RuleEngineAndFusionTest {
                 sourceHash = "sms_cmb_limit_5000",
                 sourceOrigin = "95555",
                 capturedAtEpochMs = t0 + 9_000_000L,
-                rawBody = "【招商银行】尊敬的客户，已将您开立的尾号4681账户的非柜面渠道支出限额设置为日限额5000.00元，年限额200000.00元（折合人民币金额），该限额是指在非柜台渠道发起各类出金交易（包括但不限于转账汇款、境外汇款、快捷支付、POS消费、ATM取款等）的统一限额。",
+                rawBody = "【招商银行】尊敬的客户，已将您开立的尾号1234账户的非柜面渠道支出限额设置为日限额5000.00元，年限额200000.00元（折合人民币金额），该限额是指在非柜台渠道发起各类出金交易（包括但不限于转账汇款、境外汇款、快捷支付、POS消费、ATM取款等）的统一限额。",
             )
         )
         assertThat(limitSms).isInstanceOf(FusionOutcome.Skipped::class.java)
@@ -351,11 +351,11 @@ class RuleEngineAndFusionTest {
                 sourceOrigin = "com.tencent.mm",
                 capturedAtEpochMs = baseTime,
                 rawTitle = "微信支付",
-                rawBody = "你已向湖南工商大学北校区一食堂010付款23.70元",
+                rawBody = "你已向示例大学第一食堂010付款23.70元",
             )
         ) as FusionOutcome.Created
         assertThat(wxExpense.transaction.txType).isEqualTo(TransactionType.EXPENSE)
-        assertThat(wxExpense.transaction.merchantName).isEqualTo("湖南工商大学北校区一食堂010")
+        assertThat(wxExpense.transaction.merchantName).isEqualTo("示例大学第一食堂010")
         assertThat(wxExpense.transaction.originalAmount.minorUnits).isEqualTo(2370L)
 
         // 2. 微信支付：收款通知
@@ -477,7 +477,7 @@ class RuleEngineAndFusionTest {
                 sourceOrigin = "cmb.pb",
                 capturedAtEpochMs = baseTime + 540_000L,
                 rawTitle = "招商银行",
-                rawBody = "您账户4681于12月09日20:56收款人民币1.00",
+                rawBody = "您账户1234于12月09日20:56收款人民币1.00",
             )
         ) as FusionOutcome.Created
         assertThat(cmbIncome.transaction.merchantName).isEqualTo("招商银行入账")
@@ -489,7 +489,7 @@ class RuleEngineAndFusionTest {
                 sourceHash = "cmb_sms_exp_1",
                 sourceOrigin = "95555",
                 capturedAtEpochMs = baseTime + 600_000L,
-                rawBody = "【招商银行】您账户4681于12月09日20:58消费星巴克人民币38.00元",
+                rawBody = "【招商银行】您账户1234于12月09日20:58消费星巴克人民币38.00元",
             )
         ) as FusionOutcome.Created
         assertThat(cmbExpense.transaction.merchantName).isEqualTo("星巴克")
@@ -525,7 +525,7 @@ class RuleEngineAndFusionTest {
                 sourceHash = "freeze_v1",
                 sourceOrigin = "95555",
                 capturedAtEpochMs = preAuthTime,
-                rawBody = "您账户4681于12月01日18:15在GOOGLE*GOOGLE*ONE 01M SINGAPORE SGP预授权冻结SGD28.99（人民币149.59）。",
+                rawBody = "您账户1234于12月01日18:15在GOOGLE*GOOGLE*ONE 01M SINGAPORE SGP预授权冻结SGD28.99（人民币149.59）。",
             )
         )
         assertThat(freeze1).isInstanceOf(FusionOutcome.Created::class.java)
@@ -535,7 +535,7 @@ class RuleEngineAndFusionTest {
                 sourceHash = "settle_v1",
                 sourceOrigin = "95555",
                 capturedAtEpochMs = settleTime,
-                rawBody = "您账户4681于12月02日18:15在GOOGLE*GOOGLE*ONE 01M\\8 MARINA BOULEVARD完成扣款人民币149.59（交易预授权时间12月01日18:15）。",
+                rawBody = "您账户1234于12月02日18:15在GOOGLE*GOOGLE*ONE 01M\\8 MARINA BOULEVARD完成扣款人民币149.59（交易预授权时间12月01日18:15）。",
             )
         )
         assertThat(settle1).isInstanceOf(FusionOutcome.SettledPreAuth::class.java)
@@ -548,7 +548,7 @@ class RuleEngineAndFusionTest {
                 sourceHash = "settle_v2_rescan",
                 sourceOrigin = "95555",
                 capturedAtEpochMs = settleTime,
-                rawBody = "您账户4681于12月02日18:15在GOOGLE*GOOGLE*ONE 01M\\8 MARINA BOULEVARD完成扣款人民币149.59（交易预授权时间12月01日18:15）。",
+                rawBody = "您账户1234于12月02日18:15在GOOGLE*GOOGLE*ONE 01M\\8 MARINA BOULEVARD完成扣款人民币149.59（交易预授权时间12月01日18:15）。",
             )
         )
         assertThat(settle2).isInstanceOf(FusionOutcome.Merged::class.java)
@@ -564,7 +564,7 @@ class RuleEngineAndFusionTest {
                 sourceHash = "pre_freeze_variant",
                 sourceOrigin = "95555",
                 capturedAtEpochMs = 1_764_584_100_000L,
-                rawBody = "您账户4681于12月01日18:15在OPENAI CHATGPT预冻结USD20.00（人民币145.00）。",
+                rawBody = "您账户1234于12月01日18:15在OPENAI CHATGPT预冻结USD20.00（人民币145.00）。",
             )
         )
         assertThat(res).isInstanceOf(ParseResult.Matched::class.java)
@@ -616,7 +616,7 @@ class RuleEngineAndFusionTest {
                 sourceHash = "bank_refund_2990",
                 sourceOrigin = "95555",
                 capturedAtEpochMs = t0 + 300_000L,
-                rawBody = "您账户4681于12月10日退款入账人民币29.90元。",
+                rawBody = "您账户1234于12月10日退款入账人民币29.90元。",
             )
         ) as FusionOutcome.Merged
         assertThat(store.transactions).hasSize(1)

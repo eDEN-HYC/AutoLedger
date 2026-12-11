@@ -193,10 +193,12 @@ private fun QuickCategoryOverlaySheet(
     )
     val pillBorder = hyperGlassRimBorder(strengthMultiplier = 0.75f)
 
+    val scrimAlpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0.24f else 0.44f
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.24f))
+            .background(Color.Black.copy(alpha = scrimAlpha))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

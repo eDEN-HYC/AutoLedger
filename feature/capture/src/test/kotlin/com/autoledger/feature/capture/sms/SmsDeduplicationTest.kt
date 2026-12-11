@@ -9,7 +9,7 @@ class SmsDeduplicationTest {
     @Test
     fun normalizesSenderPrefixAndDeduplicatesAcrossMinuteBoundary() {
         val tracker = SmsDedupTracker()
-        val body = "您尾号4681的信用卡于12月10日10:00消费USD 20.00（商户OPENAI）。"
+        val body = "您尾号1234的信用卡于12月10日10:00消费USD 20.00（商户OPENAI）。"
 
         // 实时短信在 10:00:59 到达（带 +86 前缀）
         val realtimeTs = 1_765_332_059_000L
@@ -28,7 +28,7 @@ class SmsDeduplicationTest {
     @Test
     fun deduplicatesRepeatedBackfillBySmsId() {
         val tracker = SmsDedupTracker()
-        val body = "【招商银行】您账户4681于12月10日支出人民币35.00元。"
+        val body = "【招商银行】您账户1234于12月10日支出人民币35.00元。"
         val ts = 1_765_332_000_000L
 
         assertThat(tracker.isDuplicate(42L, "95555", ts, body)).isFalse()

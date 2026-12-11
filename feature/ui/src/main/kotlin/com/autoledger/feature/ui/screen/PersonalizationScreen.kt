@@ -1,6 +1,7 @@
 package com.autoledger.feature.ui.screen
 
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -155,7 +156,7 @@ class PersonalizationViewModel @Inject constructor(
 
     fun resetDefaults() {
         appearanceRepository.resetToHyperOsDefault()
-        _feedbackMessage.value = "已恢复默认 HyperOS 毛玻璃外观"
+        _feedbackMessage.value = "已恢复默认亚克力毛玻璃外观"
     }
 }
 
@@ -416,6 +417,15 @@ fun PersonalizationScreen(
                             )
                         }
                     }
+                }
+
+                AnimatedVisibility(visible = config.palette == ThemePalette.DYNAMIC && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                    Text(
+                        text = "当前设备低于 Android 12，不支持系统壁纸动态取色，已自动使用「薄荷青绿」配色。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
                 }
 
                 AnimatedVisibility(visible = config.palette == ThemePalette.CUSTOM) {
@@ -738,7 +748,11 @@ fun PersonalizationScreen(
                                 onValueChange = viewModel::setGlassOpacity,
                             )
                             GlassSliderRow(
-                                label = "背景弥散模糊度（RenderEffect）",
+                                label = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                    "背景弥散模糊度"
+                                } else {
+                                    "背景弥散模糊度（Android 8–11 兼容模糊）"
+                                },
                                 valueText = "${config.backdropBlurDp.roundToInt()} dp",
                                 value = config.backdropBlurDp,
                                 valueRange = 0f..48f,

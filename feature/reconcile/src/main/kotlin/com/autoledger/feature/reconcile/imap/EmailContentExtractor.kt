@@ -18,8 +18,8 @@ object EmailContentExtractor {
 
     /**
      * 匹配电子对账单中的双币行，例如：
-     * `12/01  GOOGLE*GOOGLE*ONE 01M  4681  SGD 28.99  CNY 149.59`
-     * 或 `2026-12-01 | GOOGLE*GOOGLE*ONE 01M | 4681 | SGD28.99 | 人民币149.59`
+     * `12/01  EXAMPLE*CLOUD SERVICE 01M  1234  SGD 28.99  CNY 149.59`
+     * 或 `2026-12-01 | EXAMPLE*CLOUD SERVICE 01M | 1234 | SGD28.99 | 人民币149.59`
      */
     private val dualCurrencyBillRowRegex = Regex(
         "(?<date>(?:\\d{4}[-/])?\\d{1,2}[-/]\\d{1,2})\\s+(?<merchant>.+?)\\s+(?:(?<cardLast4>\\d{4})\\s+)?(?<origCur>USD|SGD|EUR|GBP|JPY|HKD|TWD|AUD|CAD|KRW|MYR|THB)\\s?(?<origAmt>[\\d,]+(?:\\.\\d{1,3})?)\\s+(?<billCur>CNY|RMB|人民币)\\s?(?<billAmt>[\\d,]+(?:\\.\\d{1,2})?)",

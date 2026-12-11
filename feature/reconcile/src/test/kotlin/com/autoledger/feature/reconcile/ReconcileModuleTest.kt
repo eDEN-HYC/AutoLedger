@@ -35,9 +35,9 @@ class ReconcileModuleTest {
             昵称：[测试用户]
             ----------------------微信支付账单明细列表--------------------
             交易时间,交易类型,交易对方,商品,收/支,金额(元),支付方式,当前状态,交易单号,商户单号,备注
-            2026-12-01 12:30:00,商户消费,瑞幸咖啡,拿铁咖啡,支出,¥19.90,招商银行(4681),支付成功,4200001001,M001,/
+            2026-12-01 12:30:00,商户消费,瑞幸咖啡,拿铁咖啡,支出,¥19.90,招商银行(1234),支付成功,4200001001,M001,/
             2026-12-01 15:00:00,转入零钱通,零钱通,/,/,¥500.00,零钱,支付成功,4200001002,M002,/
-            2026-12-02 10:00:00,商户消费,瑞幸咖啡,拿铁咖啡,收入,¥19.90,招商银行(4681),已全额退款,4200001003,M003,/
+            2026-12-02 10:00:00,商户消费,瑞幸咖啡,拿铁咖啡,收入,¥19.90,招商银行(1234),已全额退款,4200001003,M003,/
         """.trimIndent()
         val utf8BomBytes = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + csv.toByteArray(Charsets.UTF_8)
 
@@ -79,7 +79,7 @@ class ReconcileModuleTest {
                 sourceHash = "sms_cmb_preauth",
                 sourceOrigin = "95555",
                 capturedAtEpochMs = preAuthTime,
-                rawBody = "【招商银行】您账户4681于12月01日18:15在GOOGLE*GOOGLE*ONE 01M  SINGAPORE     SGP预授权冻结SGD28.99（人民币149.59），请留意后续扣款通知。",
+                rawBody = "【招商银行】您账户1234于12月01日18:15在GOOGLE*GOOGLE*ONE 01M  SINGAPORE     SGP预授权冻结SGD28.99（人民币149.59），请留意后续扣款通知。",
             )
         ) as FusionOutcome.Created
         assertThat(preAuth.transaction.status).isEqualTo(TransactionStatus.PENDING_AUTH)
@@ -87,7 +87,7 @@ class ReconcileModuleTest {
         // 随后导入银行/万事达双币对账单 CSV（含最终清算本币金额与境外手续费）
         val mcCsv = """
             交易日期,商户名称,原币种,原币金额,入账币种,入账金额,境外手续费,卡尾号,参考号
-            2026-12-02 17:55:00,GOOGLE*GOOGLE*ONE 01M,SGD,28.99,CNY,150.10,1.50,4681,REF99881
+            2026-12-02 17:55:00,GOOGLE*GOOGLE*ONE 01M,SGD,28.99,CNY,150.10,1.50,1234,REF99881
         """.trimIndent()
         val parsed = StatementCsvParser.parse(mcCsv.toByteArray(Charsets.UTF_8), ZoneId.of("Asia/Shanghai")).getOrThrow()
         val csvOutcome = engine.ingest(parsed.rows.first().toRawTransactionEvent())
@@ -109,7 +109,7 @@ class ReconcileModuleTest {
         val html = """
             <html><style>td{color:#333}</style><body>
             <table>
-              <tr><td>12/01</td><td>GOOGLE*GOOGLE*ONE 01M</td><td>4681</td><td>SGD 28.99</td><td>CNY 149.59</td></tr>
+              <tr><td>12/01</td><td>GOOGLE*GOOGLE*ONE 01M</td><td>1234</td><td>SGD 28.99</td><td>CNY 149.59</td></tr>
             </table>
             </body></html>
         """.trimIndent()
@@ -123,16 +123,16 @@ class ReconcileModuleTest {
         )
         assertThat(events).hasSize(1)
         assertThat(events.first().rawBody).contains("[STMT:EXPENSE]")
-        assertThat(events.first().rawBody).contains("ORIG=SGD 28.99|BILL=CNY 149.59|ACC=CARD_4681")
+        assertThat(events.first().rawBody).contains("ORIG=SGD 28.99|BILL=CNY 149.59|ACC=CARD_1234")
 
         val ocr = OcrTextNormalizer.reconstructLines(
             listOf(
                 OcrPositionedLine("付款方式", left = 40, top = 500, bottom = 540),
-                OcrPositionedLine("招商银行借记卡(4681)", left = 420, top = 505, bottom = 542),
+                OcrPositionedLine("招商银行借记卡(1234)", left = 420, top = 505, bottom = 542),
                 OcrPositionedLine("支付成功", left = 200, top = 100, bottom = 150),
             )
         )
-        assertThat(ocr).isEqualTo("支付成功\n付款方式 招商银行借记卡(4681)")
+        assertThat(ocr).isEqualTo("支付成功\n付款方式 招商银行借记卡(1234)")
     }
 
     @Test
@@ -151,9 +151,9 @@ class ReconcileModuleTest {
               <si><t>交易单号</t></si>
               <si><t>2026-12-09 12:20:00</t></si>
               <si><t>零钱充值</t></si>
-              <si><t>招商银行(4681)</t></si>
+              <si><t>招商银行(1234)</t></si>
               <si><t>/</t></si>
-              <si><t>招商银行储蓄卡(4681)</t></si>
+              <si><t>招商银行储蓄卡(1234)</t></si>
               <si><t>充值完成</t></si>
               <si><t>110261209100028311776087313522</t></si>
               <si><t>2026-10-19 11:05:14</t></si>
@@ -217,25 +217,25 @@ class ReconcileModuleTest {
         assertThat(output.rows[1].txType).isEqualTo(TransactionType.REFUND)
         assertThat(output.rows[1].originalAmountRaw).isEqualTo("209.53")
         assertThat(output.rows[2].txType).isEqualTo(TransactionType.TRANSFER)
-        assertThat(output.rows[2].merchant).isEqualTo("零钱充值-招商银行(4681)")
+        assertThat(output.rows[2].merchant).isEqualTo("零钱充值-招商银行(1234)")
         assertThat(output.rows[2].originalAmountRaw).isEqualTo("500")
     }
 
     @Test
-    fun `Alipay CSV treats third-party merchant recharge like Quzhi Campus as EXPENSE while keeping own wallet recharge as TRANSFER`() {
+    fun `Alipay CSV treats third-party merchant recharge like Campus Service as EXPENSE while keeping own wallet recharge as TRANSFER`() {
         val csv = """
             支付宝交易记录明细查询
             交易时间,交易分类,交易对方,商品说明,收/支,金额,收/付款方式,交易状态,交易订单号
-            2026-12-09 20:15:00,生活服务,趣智校园,账户余额充值,支出,50.00,余额宝,交易成功,202612090001
+            2026-12-09 20:15:00,生活服务,校园生活服务,账户余额充值,支出,50.00,余额宝,交易成功,202612090001
             2026-12-09 20:20:00,生活服务,中国移动,话费充值50元,支出,50.00,花呗,交易成功,202612090002
-            2026-12-09 20:25:00,转账,支付宝,充值-普通充值,不计收支,200.00,招商银行(4681),交易成功,202612090003
+            2026-12-09 20:25:00,转账,支付宝,充值-普通充值,不计收支,200.00,招商银行(1234),交易成功,202612090003
             2026-12-09 20:30:00,理财,余额宝,余额宝-自动转入,不计收支,100.00,余额,交易成功,202612090004
         """.trimIndent()
 
         val output = StatementCsvParser.parse(csv.toByteArray(Charsets.UTF_8), ZoneId.of("Asia/Shanghai")).getOrThrow()
         assertThat(output.dialect).isEqualTo(StatementDialect.ALIPAY_CSV)
         assertThat(output.rows).hasSize(4)
-        assertThat(output.rows[0].merchant).isEqualTo("趣智校园")
+        assertThat(output.rows[0].merchant).isEqualTo("校园生活服务")
         assertThat(output.rows[0].txType).isEqualTo(TransactionType.EXPENSE)
         assertThat(output.rows[1].merchant).isEqualTo("中国移动")
         assertThat(output.rows[1].txType).isEqualTo(TransactionType.EXPENSE)
@@ -244,22 +244,22 @@ class ReconcileModuleTest {
     }
 
     @Test
-    fun `Alipay notification for merchant recharge is parsed as EXPENSE and Quzhi Campus classifies to life`() = runTest {
+    fun `Alipay notification for merchant recharge is parsed as EXPENSE and Campus Service classifies to life`() = runTest {
         val engine = RuleEngine()
         val res = engine.evaluate(
             RawTransactionEvent(
                 sourceChannel = CaptureChannel.NOTIFICATION,
-                sourceHash = "alipay_quzhi_notif_1",
+                sourceHash = "alipay_merchant_recharge_notif_1",
                 sourceOrigin = "com.eg.android.AlipayGphone",
                 capturedAtEpochMs = 1_796_200_000_000L,
                 rawTitle = "支付宝交易提醒",
-                rawBody = "你已成功向趣智校园付款30.00元（校园水费充值）",
+                rawBody = "你已成功向校园生活服务付款30.00元（校园水费充值）",
             )
         )
         assertThat(res).isInstanceOf(com.autoledger.core.rules.model.ParseResult.Matched::class.java)
         val parsed = (res as com.autoledger.core.rules.model.ParseResult.Matched).parsed
         assertThat(parsed.txType).isEqualTo(TransactionType.EXPENSE)
-        assertThat(parsed.merchantName).isEqualTo("趣智校园")
+        assertThat(parsed.merchantName).isEqualTo("校园生活服务")
         assertThat(parsed.originalAmount.minorUnits).isEqualTo(3000L)
 
         val classified = com.autoledger.core.rules.engine.MerchantCategoryClassifier.classify(
@@ -276,18 +276,18 @@ class ReconcileModuleTest {
         val res = engine.evaluate(
             RawTransactionEvent(
                 sourceChannel = CaptureChannel.NOTIFICATION,
-                sourceHash = "alipay_auto_deduct_zhiyun_1",
+                sourceHash = "alipay_auto_deduct_food_1",
                 sourceOrigin = "com.eg.android.AlipayGphone",
                 capturedAtEpochMs = 1_796_200_500_000L,
                 rawTitle = "交易提醒",
-                rawBody = "你在智云食品有限责任公司有一笔1.98元的免密/自动扣款支付，点击领取4个支付宝积分。",
+                rawBody = "你在示例食品有限责任公司有一笔1.98元的免密/自动扣款支付，点击领取4个支付宝积分。",
             )
         )
         assertThat(res).isInstanceOf(com.autoledger.core.rules.model.ParseResult.Matched::class.java)
         val parsed = (res as com.autoledger.core.rules.model.ParseResult.Matched).parsed
         assertThat(parsed.ruleId).isEqualTo("alipay_notif_auto_deduct_expense")
         assertThat(parsed.txType).isEqualTo(TransactionType.EXPENSE)
-        assertThat(parsed.merchantName).isEqualTo("智云食品有限责任公司")
+        assertThat(parsed.merchantName).isEqualTo("示例食品有限责任公司")
         assertThat(parsed.originalAmount.minorUnits).isEqualTo(198L)
         assertThat(parsed.accountIdentifier).isEqualTo("ALIPAY")
 

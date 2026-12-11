@@ -73,7 +73,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -522,6 +525,8 @@ fun LedgerScreen(
     onOpenDraftBox: () -> Unit = {},
     focusTransactionId: String? = null,
     onConsumedFocusTransaction: () -> Unit = {},
+    onToolbarButtonBoundsChanged: (Int, Rect) -> Unit = { _, _ -> },
+    triggerCsvImportToken: Int = 0,
     viewModel: LedgerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -570,6 +575,12 @@ fun LedgerScreen(
         if (uri != null) viewModel.importCsvUri(uri)
     }
 
+    LaunchedEffect(triggerCsvImportToken) {
+        if (triggerCsvImportToken > 0) {
+            csvLauncher.launch(arrayOf("*/*"))
+        }
+    }
+
     val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -608,6 +619,9 @@ fun LedgerScreen(
                                     }
                                     showSearchBar = !showSearchBar
                                 },
+                                modifier = Modifier.onGloballyPositioned { coords ->
+                                    onToolbarButtonBoundsChanged(0, coords.boundsInRoot())
+                                },
                             ) {
                                 Icon(
                                     if (showSearchBar) Icons.Default.Close else Icons.Default.Search,
@@ -615,13 +629,28 @@ fun LedgerScreen(
                                     tint = if (showSearchBar || isSearching) colors.primary else colors.onSurfaceVariant,
                                 )
                             }
-                            IconButton(onClick = { csvLauncher.launch(arrayOf("*/*")) }) {
+                            IconButton(
+                                onClick = { csvLauncher.launch(arrayOf("*/*")) },
+                                modifier = Modifier.onGloballyPositioned { coords ->
+                                    onToolbarButtonBoundsChanged(1, coords.boundsInRoot())
+                                },
+                            ) {
                                 Icon(Icons.Default.UploadFile, contentDescription = "导入微信/支付宝账单", tint = colors.onSurfaceVariant)
                             }
-                            IconButton(onClick = viewModel::backfillSms30Days) {
+                            IconButton(
+                                onClick = viewModel::backfillSms30Days,
+                                modifier = Modifier.onGloballyPositioned { coords ->
+                                    onToolbarButtonBoundsChanged(2, coords.boundsInRoot())
+                                },
+                            ) {
                                 Icon(Icons.Default.Sms, contentDescription = "回扫短信", tint = colors.onSurfaceVariant)
                             }
-                            IconButton(onClick = viewModel::syncImapNow) {
+                            IconButton(
+                                onClick = viewModel::syncImapNow,
+                                modifier = Modifier.onGloballyPositioned { coords ->
+                                    onToolbarButtonBoundsChanged(3, coords.boundsInRoot())
+                                },
+                            ) {
                                 Icon(Icons.Default.Email, contentDescription = "邮箱对账", tint = colors.onSurfaceVariant)
                             }
                         }
@@ -1595,7 +1624,7 @@ private fun ManualTransactionDialog(
                 OutlinedTextField(
                     value = account,
                     onValueChange = { account = it },
-                    label = { Text("账户（如 CARD_4681 / 微信零钱）") },
+                    label = { Text("账户（如 CARD_1234 / 微信零钱）") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
